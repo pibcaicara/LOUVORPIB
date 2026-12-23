@@ -43,8 +43,6 @@ body.tema-claro .item{box-shadow:0 8px 20px rgba(80,50,160,.10)}
 .item b{font-size:18.5px;letter-spacing:-.2px}
 .sub{color:var(--muted);font-size:14.5px}
 .selo-L{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#22c55e;color:#fff;font-weight:900;font-size:15px;vertical-align:-6px;margin-left:6px;box-shadow:0 0 0 2px rgba(34,197,94,.35)}
-.btn-buscar-letra{display:inline-block;background:rgba(234,179,8,.18);color:#eab308;border:1.5px solid #eab308;border-radius:99px;padding:3px 12px;font-size:13px;font-weight:800;cursor:pointer;margin-left:6px;animation:piscarAmarelo 1.1s ease-in-out infinite}
-@keyframes piscarAmarelo{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(234,179,8,.55)}50%{opacity:.45;box-shadow:0 0 0 7px rgba(234,179,8,0)}}
 .tom-vazio{background:transparent!important;color:var(--muted,#9a93b8)!important;border-style:dashed!important}
 .tom{display:inline-block;background:rgba(242,193,78,.16);color:var(--gold);border:1px solid rgba(242,193,78,.5);border-radius:99px;padding:2px 11px;font-size:13.5px;font-weight:800;vertical-align:2px}
 body.tema-claro .tom{color:#9a6a00}
@@ -447,7 +445,7 @@ function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':
  <input id="busca" placeholder="Buscar por número, nome ou trecho…" oninput="filtrar('${tipo}')">
  <div id="lista"></div>`;filtrar(tipo);}
 const temLetra=i=>{try{return !!lerLetra(i).letra.trim();}catch(e){return false;}};
-const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Tem letra salva">L</span>`:`<button class="btn-buscar-letra" title="Ainda sem letra — toque para buscar e colar" onclick="buscarLetra(${i},event)">🔎 Conferir / Buscar letra</button>`;
+const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Tem letra salva">L</span>`:'';
 function buscarLetra(i,ev){if(ev)ev.stopPropagation();const m=MUSICAS[i];
  window.open('https://www.google.com/search?q='+encodeURIComponent('letra '+m.nome+' '+(m.artista||'')),'_blank');
  abrir(i);setTimeout(()=>{const c=$('letraInteira');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.focus();}
