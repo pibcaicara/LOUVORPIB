@@ -1439,7 +1439,7 @@ async function carregarChat(){let rows=[];
 function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
  return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
 function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
-async function abrirChat(){if(!sbUser){render();return;}chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
+async function abrirChat(){if(!sbUser){render();return;}if(!chatAberto){chatConversa='todos';chatMarcadoId=null;chatResposta=null;}chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
  await carregarMembros();await carregarChat();chatNaoLidas=0;atualizarPontinhos();
  desenharChat();desenharChatFab();
  clearInterval(chatTimer);chatTimer=setInterval(async()=>{if(!sbUser)return;await carregarChat();await verificarInbox();
@@ -1470,8 +1470,6 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
   </div></div>`).join(''):'<div style="padding:12px;opacity:.75">Nenhum outro usuário cadastrado ainda.</div>'}
  </div>`:''}
  <div class="chat-msgs" id="chatMsgs"></div>
- ${chatConversa==='todos'?`<div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
- ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>`:''}
  ${chatMusicaPendente!==null?`<div style="margin:0 12px 8px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px solid var(--gold,#d4af37)">
  <b>🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
  <span class="sub">${esc(mensagemProntaCompartilhar(chatMusicaPendente,!!chatLetraPendente))}</span>
