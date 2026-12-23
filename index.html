@@ -520,7 +520,7 @@ function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':
  <input id="busca" placeholder="Buscar por número, nome ou trecho…" oninput="filtrar('${tipo}')">
  <div id="lista"></div>`;filtrar(tipo);}
 const temLetra=i=>{try{return !!lerLetra(i).letra.trim();}catch(e){return false;}};
-const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Tem letra salva">L</span>`:'';
+const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Letra disponível">L</span> <span class="sub" style="color:#4ade80;font-weight:700">Letra disponível</span>`:'';
 function filtrar(tipo){const q=norm($('busca').value.trim());
  const lista=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||String(i+1)===q||norm(m.nome+' '+m.artista).includes(q));
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span>
