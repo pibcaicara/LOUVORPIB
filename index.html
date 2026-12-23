@@ -1114,8 +1114,7 @@ function slugVagalume(t){return norm(t).replace(/\([^)]*\)/g,' ').replace(/\b(fe
 function urlBuscaVagalume(i){return 'https://www.google.com/search?q='+encodeURIComponent('letra '+MUSICAS[i].nome+' '+(MUSICAS[i].artista||''));}
 function urlLetraMus(i){const a=slugVagalume(MUSICAS[i].artista||''),m=slugVagalume(MUSICAS[i].nome||'');
  return a&&m?`https://www.letras.mus.br/${a}/${m}/`:urlBuscaVagalume(i);}
-function urlLetraVagalume(i){const a=slugVagalume(MUSICAS[i].artista||''),m=slugVagalume(MUSICAS[i].nome||'');
- return a&&m?`https://www.vagalume.com.br/${a}/${m}.html`:urlBuscaVagalume(i);}
+function urlLetraVagalume(i){return 'https://www.google.com/search?q='+encodeURIComponent('letra '+MUSICAS[i].nome+' '+(MUSICAS[i].artista||'')+' vagalume');}
 function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra(texto);
  const compartilhar=texto.trim()?`<button class="btn2" onclick="compartilharLetraNoChat(${i})">💬 Compartilhar letra no chat</button>`:'';
  const descartar=lerRascunhoLetra(i)?`<button class="btn2" onclick="descartarRascunhoLetra(${i})">Descartar recebida</button>`:'';
