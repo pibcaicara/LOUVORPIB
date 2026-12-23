@@ -165,7 +165,7 @@ function aplicarPrefs(){const r=document.documentElement.style;
  r.setProperty('--roxo',c);
  document.body.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;
  if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');}
-if(!['inicio','escalas','cifras','vocal','avisos','conta','lider'].includes(aba)||aba==='escalas')aba='inicio';
+if(!['inicio','escalas','cifras','vocal','avisos','conta','config','lider'].includes(aba)||aba==='escalas')aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbUser=null,perfil=null;
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
@@ -243,16 +243,13 @@ function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
  return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
 function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
-function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['lider','👑 Líder']];
+function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
  <div style="text-align:center;margin-bottom:12px">
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
  ${itens.map((i,x)=>`<button class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
- <div class="row" style="margin-top:10px">
- <button class="btn2" style="flex:1" onclick="trocarTema('escuro')">🌙 Preto</button>
- <button class="btn2" style="flex:1" onclick="trocarTema('claro')">☀️ Branco</button></div>
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
@@ -279,15 +276,11 @@ function voltarTela(){const ant=historico.pop();
  render();window.scrollTo(0,0);}
 function render(){aplicarTema();$('voltar').style.display=(aba==='inicio'&&atual===null)?'none':'block';
  if(atual!==null){abrir(atual,true);return;}
- ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,lider:verLider}[aba])();}
+ ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,config:verConfig,lider:verLider}[aba])();}
 function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><br>
  <span class="sub">Faça seu cadastro pra receber os avisos e o lembrete da manhã com seu nome.</span>
  <div class="row"><button onclick="ir('conta')">Entrar / Criar conta</button></div></div>`;
- const h=new Date().getHours();
- return `<div class="card"><b style="font-size:21px">${saudacao()}, ${esc(primeiroNome())}! 🙏</b><br>
- <span class="sub">${esc(perfil?perfil.funcao||'':'')}${perfil&&perfil.genero?' · '+(perfil.genero==='irma'?'Irmã':'Irmão'):''}</span>
- ${h>=5&&h<12?`<p>${esc(msgManha())}</p>`:''}
- ${prefs.notificacoes?`<div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Notificações ativadas</button></div>`:''}</div>`;}
+ return ''; /* logado: sem mensagem nem botão grande na conta */}
 function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="border:2px solid var(--gold);box-shadow:0 18px 40px rgba(242,193,78,.28)"':''}><b style="font-size:22px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
  ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
  ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div></div>`}).join('')}
@@ -326,31 +319,13 @@ async function marcarVisto(x){if(!perfil||!perfil.nome)return;const chave=chaveE
 function verEscalas(){const e=escalas();e.forEach(x=>marcarVisto(x));
  $('app').innerHTML=`<h2>📅 Escalas</h2><p class="sub">✓ azul = já visualizou a escala · sem cor = ainda não viu · <span class="ponto-obs"></span> toque no pontinho pra ver a observação.</p>`+(e.length?e.map((x,i)=>cardEscala(x,i,i===0)).join('')
  :'<div class="card">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</div>');}
-function verConta(){if(sbUser){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a00','#d99a1f','#311b92','#c62828'];
- const coresLetra=['','#ffffff','#ffdf8e','#b388ff','#8be9fd','#a7f3d0','#221447'];
- $('app').innerHTML=`<h2>👤 Minha conta</h2>`+cardConta()
- +`<div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
- <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>
- <div class="card"><h3>⚙️ Configurações da conta</h3>
- <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
- <p class="sub">Já vem ativado. Pra desativar, é só desmarcar a caixinha.</p>
- <label>Tema</label><div class="row" style="margin:0 0 12px">
- <button class="btn2" onclick="tema='escuro';aplicarTema();render()">🌙 Escuro</button>
- <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
- <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
- <label>Fonte da letra</label><select onchange="prefs.fonte=this.value;salvarPrefs();aplicarPrefs()">
- ${[['padrao','Padrão'],['serifa','Elegante (serifa)'],['redonda','Redonda'],['mono','Máquina de escrever']].map(f=>`<option value="${f[0]}" ${prefs.fonte===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
- <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
- <label>📷 Minha foto</label><p class="sub">Aparece redondinha no menu ☰.</p>
- <label class="btn btn2" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label>
- <label style="display:block;margin-top:16px">📌 Minha observação na escala</label>
- <textarea id="obsEscala" rows="2" placeholder="Ex.: chego às 18h · canto essa em C · preciso de carona">${esc(prefs.obsEscala||'')}</textarea>
- <button onclick="salvarObsEscala()">Salvar observação</button>
- <p class="sub">Aparece no seu nome na escala com um pontinho vermelho piscando. Quem tocar, vê a observação.</p>
- <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
- </div>
- <div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
- <p class="sub" style="text-align:center">Você fica logado ao fechar e abrir. Só sai clicando aqui.</p></div>`;return;}
+function verConta(){if(sbUser){
+ $('app').innerHTML=`<h2>👤 Minha conta</h2>
+ <div class="card" style="text-align:center">${fotoHtml()}
+ <div style="margin-top:10px"><label class="btn btn2" style="cursor:pointer">📷 ${fotoUsuario?'Trocar foto':'Colocar minha foto'}<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label></div>
+ <p class="sub">A foto aparece redondinha no menu ☰.</p></div>
+ <div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
+ <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>`;return;}
  $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
@@ -364,6 +339,27 @@ function verConta(){if(sbUser){const cores=['#7c4dff','#1da1f2','#00a884','#e91e
  <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
  <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
  <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
+function verConfig(){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a00','#d99a1f','#311b92','#c62828'];
+ const coresLetra=['','#ffffff','#ffdf8e','#b388ff','#8be9fd','#a7f3d0','#221447'];
+ $('app').innerHTML=`<h2>⚙️ Configurações do app</h2>
+ <div class="card">
+ <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
+ <p class="sub">Já vem ativado. Pra desativar, é só desmarcar a caixinha.</p>
+ <label>Tema</label><div class="row" style="margin:0 0 12px">
+ <button class="btn2" onclick="tema='escuro';aplicarTema();render()">🌙 Escuro</button>
+ <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
+ <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
+ <label>Fonte da letra</label><select onchange="prefs.fonte=this.value;salvarPrefs();aplicarPrefs()">
+ ${[['padrao','Padrão'],['serifa','Elegante (serifa)'],['redonda','Redonda'],['mono','Máquina de escrever']].map(f=>`<option value="${f[0]}" ${prefs.fonte===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
+ <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
+ ${sbUser?`<label style="display:block;margin-top:16px">📌 Minha observação na escala</label>
+ <textarea id="obsEscala" rows="2" placeholder="Ex.: chego às 18h · canto essa em C · preciso de carona">${esc(prefs.obsEscala||'')}</textarea>
+ <button onclick="salvarObsEscala()">Salvar observação</button>
+ <p class="sub">Aparece no seu nome na escala com um pontinho vermelho piscando. Quem tocar, vê a observação.</p>`:''}
+ <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
+ </div>
+ ${sbUser?`<div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
+ <p class="sub" style="text-align:center">Você fica logado ao fechar e abrir. Só sai clicando aqui.</p></div>`:''}`;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
  im.onload=()=>{const cv=document.createElement('canvas');const lado=Math.min(im.width,im.height);
@@ -400,7 +396,7 @@ const TUTORIAL=[
  ['🎸','Cifras e Vocal','Mesma numeração nas duas: o número da cifra é o número da letra. Busque por número, nome ou trecho.'],
  ['🎤','Letra do seu jeito','Monte a letra em partes (estrofe, refrão, ponte), marque quantas vezes repete e apresente igual ao Holyrics, passando parte por parte.'],
  ['📝','Anotações e tom','Anote na música o que quiser (ex.: canto essa em C) e veja o tom ao lado de cada música.'],
- ['👤','Sua conta','Nas configurações você muda tema, cores, fonte, foto e sua observação na escala. Você fica logado; só sai pelo botão Sair.']];
+ ['⚙️','Conta e configurações','Na Conta ficam seus dados do cadastro e sua foto. Na engrenagem ⚙️ do menu você muda tema, cores, fonte e notificações. Você fica logado; só sai pelo botão Sair nas configurações.']];
 function mostrarTutorial(){tutPasso=0;desenharTutorial();}
 function desenharTutorial(){const t=TUTORIAL[tutPasso],ultimo=tutPasso===TUTORIAL.length-1;
  mostrarOverlay(`<div class="icone">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p>
