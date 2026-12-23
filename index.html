@@ -66,6 +66,9 @@ body.tema-claro .menu-lateral{background:linear-gradient(180deg,#ffffff,#efe8ff)
 .menu-item{width:100%;justify-content:flex-start;text-align:left;margin-bottom:9px;padding:16px 17px;font-size:18px;border-radius:17px;opacity:0;animation:itemEntra .4s cubic-bezier(.22,.9,.3,1) forwards;background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--border);box-shadow:none}
 body.tema-claro .menu-item{background:#fff}
 .menu-item.on{background:var(--grad-ouro);color:#3a2703;border:none;box-shadow:0 10px 22px rgba(242,193,78,.4)}
+.menu-item-lider{background:rgba(255,255,255,.035);color:var(--muted);border-color:rgba(255,255,255,.08);box-shadow:none;font-weight:700}
+body.tema-claro .menu-item-lider{background:rgba(94,53,177,.045);color:var(--muted);border-color:rgba(94,53,177,.10)}
+.menu-item-lider.on{background:rgba(124,77,255,.14);color:var(--text);border:1px solid rgba(179,136,255,.28);box-shadow:none}
 @keyframes itemEntra{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
 .foto-anel{position:relative;display:block;width:96px;height:96px;margin:0 auto 10px;border-radius:50%;padding:3.5px;background:linear-gradient(45deg,#8a94a6,#c3cad9);box-shadow:0 14px 28px rgba(0,0,0,.4)}
 .foto-anel.pendente{background:linear-gradient(45deg,#ffdf8e,#f2c14e,#d62976,#7c4dff)}
@@ -163,6 +166,18 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .lider input,.lider textarea,.lider select{padding:10px 12px;font-size:15px;border-radius:12px;margin:3px 0 9px}
 .lider button,.lider .btn{padding:10px 14px;font-size:15px;border-radius:12px}
 .lider .check{padding:7px 10px;font-size:15px}
+.ordem-escala{margin:12px 0;padding:12px;border:1px solid rgba(242,193,78,.38);border-radius:16px;background:rgba(242,193,78,.07)}
+.ordem-escala h4{margin:0 0 4px;font-size:15.5px}
+.ordem-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border)}
+.ordem-item:first-of-type{border-top:none}
+.ordem-pos{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(242,193,78,.18);color:var(--gold);border:1px solid rgba(242,193,78,.5);font-weight:900}
+body.tema-claro .ordem-pos{color:#8a5d00}
+.ordem-corpo{flex:1;min-width:0}
+.ordem-corpo input{margin:7px 0 0!important}
+.ordem-acoes{display:flex;flex-direction:column;gap:5px;flex:none}
+.ordem-acoes button{padding:5px 9px!important;font-size:14px!important;border-radius:10px!important;box-shadow:none}
+.ordem-acoes button:disabled{opacity:.28;cursor:default}
+.obs-musica-escala{display:block;margin-top:7px;padding:8px 10px;border-left:4px solid var(--gold);border-radius:10px;background:rgba(242,193,78,.14);color:var(--text);font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .versao{border:1.5px solid var(--border);border-radius:16px;padding:12px;margin:0 0 10px;background:var(--card2)}
 .versao.on{border-color:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
 #balaoNova{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:400;width:min(94vw,540px);background:linear-gradient(135deg,#1faa59,#127a3e);color:#fff;border-radius:18px;padding:15px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);cursor:pointer;font-weight:800;font-size:16.5px;text-align:center;animation:sobe .4s both}
@@ -320,7 +335,19 @@ let tonsEditados={};try{tonsEditados=JSON.parse(localStorage.getItem('louvor-ton
 const aplicarTons=()=>{Object.keys(tonsEditados).forEach(k=>{if(MUSICAS[k])MUSICAS[k].tom=tonsEditados[k];});};
 aplicarTons();
 const seloTom=i=>MUSICAS[i].tom?`<span class="tom">Tom ${esc(MUSICAS[i].tom)}</span>`:`<span class="tom tom-vazio">Tom —</span>`;
-const escalasLocais=()=>JSON.parse(localStorage.getItem('louvor-escalas')||'[]');
+/* Música da escala: {n: índice no repertório, obs: observação naquela escala}.
+   Escalas antigas guardavam só o número; as novas preservam a ordem do culto. */
+function itemMusicaEscala(v){if(typeof v==='number'||typeof v==='string')return{n:Number(v),obs:''};
+ if(v&&typeof v==='object')return{n:Number(v.n??v.musica??v.indice),obs:String(v.obs??v.observacao??'')};
+ return{n:NaN,obs:''};}
+function itensMusicasEscala(lista){return(Array.isArray(lista)?lista:[]).map(itemMusicaEscala)
+ .filter(x=>Number.isInteger(x.n)&&x.n>=0);}
+function musicasEscalaParaSalvar(itens){const lista=itensMusicasEscala(itens)
+ .map(x=>({n:x.n,obs:String(x.obs||'').trim()}));
+ return lista.some(x=>x.obs)?lista:lista.map(x=>x.n);}
+function normalizarEscala(x){return Object.assign({},x,{musicas:itensMusicasEscala(x&&x.musicas)});}
+const escalasLocais=()=>{try{const e=JSON.parse(localStorage.getItem('louvor-escalas')||'[]');
+ return Array.isArray(e)?e.map(normalizarEscala):[];}catch(e){return[];}};
 const salvarEscalasLocais=e=>localStorage.setItem('louvor-escalas',JSON.stringify(e));
 const escalas=()=>escalasDB!==null?escalasDB:escalasLocais();
 const primeiroNome=()=>perfil&&(perfil.apelido||perfil.nome)?(perfil.apelido||perfil.nome).split(' ')[0]:'';
@@ -380,7 +407,7 @@ async function carregarPerfil(){if(!sbUser)return;
  }else if(fotoBanco)aplicarFotoUsuario(fotoBanco,fotoBancoEm);}
 async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?select=*&order=data.desc');
   if(Array.isArray(rows))escalasDB=rows.map(x=>({id:x.id,data:(x.data||'').split('-').reverse().join('/'),
-   culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
+   culto:x.culto,equipe:x.equipe||'',musicas:itensMusicasEscala(x.musicas)}));}catch(e){}
  await carregarAvisosDB();
  try{const cfg=await sbFetch('louvor_avisos?titulo=eq.__config_tons__&select=texto&order=criado_em.desc&limit=1');
   if(Array.isArray(cfg)&&cfg[0]){const db=JSON.parse(cfg[0].texto||'{}');
@@ -445,7 +472,7 @@ function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 I
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();tocarMinhaBolinha()" aria-label="Novo story">${fotoHtml(true)}<span style="display:block;margin-top:6px;font-weight:800;font-size:14px;color:inherit">Novo story</span></button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
- ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}${i[0]==='chat'?'<span id="pontoChatMenu" class="ponto-notif" style="display:'+(chatNaoLidas>0?'':'none')+'" aria-label="Conversa nova"></span>':i[0]==='avisos'?'<span id="pontoAvisosMenu" class="ponto-notif" style="display:'+(avisosNaoLidos>0?'':'none')+'" aria-label="Aviso novo"></span>':''}</button>`).join('')}
+ ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${i[0]==='lider'?' menu-item-lider':''}${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}${i[0]==='chat'?'<span id="pontoChatMenu" class="ponto-notif" style="display:'+(chatNaoLidas>0?'':'none')+'" aria-label="Conversa nova"></span>':i[0]==='avisos'?'<span id="pontoAvisosMenu" class="ponto-notif" style="display:'+(avisosNaoLidos>0?'':'none')+'" aria-label="Aviso novo"></span>':''}</button>`).join('')}
  ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
@@ -521,7 +548,7 @@ function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><
  return ''; /* logado: sem mensagem nem botão grande na conta */}
 function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="border:2px solid var(--gold);box-shadow:0 18px 40px rgba(242,193,78,.28)"':''}><b style="font-size:22px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
  ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
- ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n},false,'vocal')"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}</div></div>`}).join('')}
+ ${itensMusicasEscala(x.musicas).map((item,pos)=>{const n=item.n,m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n},false,'vocal')"><span class="num">${n+1}</span><div style="flex:1;min-width:0"><b>${pos+1}ª do culto · ${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}${item.obs?`<span class="obs-musica-escala">📌 ${esc(item.obs)}</span>`:''}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
 
 /* Stories: foto do momento, 20h, tela cheia em retrato por 6 segundos (segurar pausa).
@@ -952,7 +979,17 @@ async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('lo
   guardarSessao();await carregarPerfil();
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
   guardarSessao();telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();verificarInbox();
+  renovarInscricaoPush(); /* o sair desregistrou o SW: renova o push sem pedir permissão de novo */
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
+/* Ao sair: limpa só o cache do app e desregistra o service worker, pra próxima
+   abertura pegar a versão nova sem erro de atualização. Não mexe nos dados da conta. */
+async function limparCacheServiceWorker(){
+ try{if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){
+  const regs=await navigator.serviceWorker.getRegistrations();
+  await Promise.all((regs||[]).map(r=>r.unregister().catch(()=>false)));}}catch(e){}
+ try{if('caches' in window&&window.caches.keys){
+  const nomes=await window.caches.keys();
+  await Promise.all((nomes||[]).map(n=>window.caches.delete(n).catch(()=>false)));}}catch(e){}}
 async function sairConta(){const token=sbToken;
  if(token){try{await Promise.race([
    fetch(SB_URL+'/auth/v1/logout',{method:'POST',
@@ -972,7 +1009,25 @@ async function sairConta(){const token=sbToken;
  const _tf=document.getElementById('tutFundo');if(_tf)_tf.remove();document.body.classList.remove('tut-on');
  aba='inicio';atual=null;historico=[];
  try{localStorage.removeItem('louvor-tela');localStorage.removeItem('louvor-musica');}catch(e){}
+ await limparCacheServiceWorker();
+ /* recarrega já deslogado: entra a versão nova e o service worker registra limpo.
+    Sem internet não recarrega, pra não ficar sem app. */
+ if(navigator.onLine!==false){try{location.reload();return;}catch(e){}}
  render();window.scrollTo(0,0);}
+/* Depois do sair (SW desregistrado), ao logar de novo renova a inscrição de push
+   em silêncio, só se a permissão já estiver concedida e a caixinha estiver marcada. */
+async function renovarInscricaoPush(){try{
+ if(!sbUser||!prefs.notificacoes||!('Notification' in window)||Notification.permission!=='granted')return;
+ if(!('serviceWorker' in navigator))return;
+ const reg=await Promise.race([navigator.serviceWorker.ready,
+  new Promise(r=>setTimeout(()=>r(null),3000))]);
+ if(!reg||!reg.pushManager)return;
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,
+  applicationServerKey:Uint8Array.from(atob(VAPID_PUB.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+ const j=sub.toJSON();
+ await sbFetch('louvor_push',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
+  body:JSON.stringify({usuario:sbUser.id,endpoint:j.endpoint,chaves:JSON.stringify(j.keys||{})})});
+}catch(e){}}
 async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){alert('Permissão negada. Ative nas configurações do aparelho.');return;}
@@ -1367,7 +1422,9 @@ async function compartilharFora(i){fecharOverlay();const t=textoMusica(i);
  if(navigator.share)await navigator.share({text:t});
  else{await navigator.clipboard.writeText(t);alert('Copiado!');}}
 async function copiarEscala(i){const x=escalas()[i];
- const t=`${x.culto} — ${x.data}\n`+(x.equipe?x.equipe+'\n':'')+(x.musicas||[]).filter(n=>MUSICAS[n]).map(textoMusica).join('\n\n');
+ const t=`${x.culto} — ${x.data}\n`+(x.equipe?x.equipe+'\n':'')+itensMusicasEscala(x.musicas)
+  .map((item,pos)=>MUSICAS[item.n]?`${pos+1}ª do culto — ${textoMusica(item.n)}${item.obs?'\n📌 '+item.obs:''}`:'')
+  .filter(Boolean).join('\n\n');
  await navigator.clipboard.writeText(t);alert('Escala copiada com os links!');}
 async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const x=escalas()[i];
  if(x.id){try{await sbFetch('louvor_escalas?id=eq.'+x.id,{method:'DELETE'});}catch(e){alert('Não deu pra excluir no banco.');return;}
@@ -1391,10 +1448,35 @@ function voltarLider(){secaoLider=null;escalaEditando=null;editEscMusicas=null;r
 function salvarRascunhoEscala(){if($('escData'))rascunhoEscala.data=$('escData').value;
  if($('escCulto'))rascunhoEscala.culto=$('escCulto').value;
  if($('escEquipe'))rascunhoEscala.equipe=$('escEquipe').value;}
-function marcarMusicaEscala(i,el){const set=new Set(rascunhoEscala.musicas);
- if(el.checked)set.add(i);else set.delete(i);
- rascunhoEscala.musicas=[...set].sort((a,b)=>a-b);
- const c=$('contaEsc');if(c)c.textContent=rascunhoEscala.musicas.length+' música(s) escolhida(s)';}
+function marcarMusicaEscala(i,el){ /* entra no fim: a ordem de marcar é a ordem do culto */
+ if(el.checked){if(!rascunhoEscala.musicas.some(item=>item.n===i))rascunhoEscala.musicas.push({n:i,obs:''});}
+ else rascunhoEscala.musicas=rascunhoEscala.musicas.filter(item=>item.n!==i);
+ atualizarOrdemEscala('rascunho');}
+function itensOrdemEscala(contexto){return contexto==='edicao'?(editEscMusicas||[]):rascunhoEscala.musicas;}
+function htmlOrdemEscala(contexto){const itens=itensOrdemEscala(contexto);
+ if(!itens.length)return `<div class="ordem-escala" id="ordem-${contexto}"><h4>🎶 Ordem do culto</h4><p class="sub" style="margin:0">Marque as músicas na ordem em que serão cantadas.</p></div>`;
+ return `<div class="ordem-escala" id="ordem-${contexto}"><h4>🎶 Ordem do culto</h4>
+ <p class="sub" style="margin:0 0 6px">Confira a sequência e escreva a observação de cada música, se tiver.</p>
+ ${itens.map((item,pos)=>{const m=MUSICAS[item.n];if(!m)return '';return `<div class="ordem-item">
+  <span class="ordem-pos">${pos+1}ª</span>
+  <div class="ordem-corpo"><b>${esc(m.nome)}</b> <span class="sub">nº ${item.n+1}${m.artista?' · '+esc(m.artista):''}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}
+  <input value="${esc(item.obs||'')}" placeholder="Observação (ex.: música pra ceia, só no final)" aria-label="Observação de ${esc(m.nome)}" oninput="obsMusicaEscala('${contexto}',${pos},this.value)"></div>
+  <div class="ordem-acoes">
+   <button type="button" class="btn2" aria-label="Subir ${esc(m.nome)}" ${pos===0?'disabled':''} onclick="moverMusicaEscala('${contexto}',${pos},-1)">⬆️</button>
+   <button type="button" class="btn2" aria-label="Descer ${esc(m.nome)}" ${pos===itens.length-1?'disabled':''} onclick="moverMusicaEscala('${contexto}',${pos},1)">⬇️</button>
+   <button type="button" class="btn2" aria-label="Tirar ${esc(m.nome)} da escala" onclick="removerMusicaEscala('${contexto}',${pos})">✕</button>
+  </div></div>`}).join('')}</div>`;}
+function atualizarOrdemEscala(contexto){const el=$('ordem-'+contexto);
+ if(el)el.outerHTML=htmlOrdemEscala(contexto);
+ const c=$('contaEsc');if(c&&contexto==='rascunho')c.textContent=rascunhoEscala.musicas.length+' música(s) escolhida(s)';}
+function obsMusicaEscala(contexto,pos,valor){const itens=itensOrdemEscala(contexto);
+ if(itens[pos])itens[pos].obs=valor;}
+function moverMusicaEscala(contexto,pos,dir){const itens=itensOrdemEscala(contexto),nova=pos+dir;
+ if(!itens[pos]||nova<0||nova>=itens.length)return;
+ [itens[pos],itens[nova]]=[itens[nova],itens[pos]];atualizarOrdemEscala(contexto);}
+function removerMusicaEscala(contexto,pos){const itens=itensOrdemEscala(contexto);
+ if(!itens[pos])return;itens.splice(pos,1);atualizarOrdemEscala(contexto);
+ if(contexto==='edicao')filtrarEdicaoEscala();else filtrarEscala();}
 const dataParaInput=d=>{const p=String(d||'').split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:(d||'');};
 function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
  <input id="senha" type="password" placeholder="Senha do líder">
@@ -1420,6 +1502,7 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
   <label>Equipe</label><div id="membrosEscala" class="chat-conversas" style="padding:0 0 8px"></div>
   <textarea id="escEquipe" rows="4" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: " oninput="salvarRascunhoEscala()">${esc(rascunhoEscala.equipe)}</textarea>
   <p class="sub" id="contaEsc">${rascunhoEscala.musicas.length} música(s) escolhida(s)</p>
+  ${htmlOrdemEscala('rascunho')}
   <div class="row"><button type="button" class="btn2" onclick="salvarRascunhoEscala();abrirSecaoLider('escolher-musicas')">🎶 Escolher música pra escala</button></div>
   <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div></div>`;
   desenharMembrosEscala();return;}
@@ -1441,6 +1524,7 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
   $('app').innerHTML=cab+`<div class="card"><h3>🎶 Escolher música pra escala</h3>
   <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
   <p class="sub" id="contaEsc">${rascunhoEscala.musicas.length} música(s) escolhida(s)</p>
+  ${htmlOrdemEscala('rascunho')}
   <div id="listaEsc" style="max-height:55dvh;overflow:auto"></div>
   <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="abrirSecaoLider('criar-escala')">📅 Voltar pra criar a escala</button></div></div>`;
   filtrarEscala();return;}
@@ -1452,7 +1536,7 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
   const e=escalas();
   $('app').innerHTML=cab+`<h2>✏️ Excluir / editar escala</h2>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:20px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
    ${x.equipe?`<div style="margin:10px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
-   ${(x.musicas||[]).map(n=>MUSICAS[n]?`<div class="sub">🎵 ${n+1}. ${esc(MUSICAS[n].nome)} ${MUSICAS[n].tom?'· Tom '+esc(MUSICAS[n].tom):'· Tom —'}</div>`:'').join('')}
+   ${itensMusicasEscala(x.musicas).map((item,pos)=>MUSICAS[item.n]?`<div class="sub">🎵 ${pos+1}ª do culto · nº ${item.n+1}. ${esc(MUSICAS[item.n].nome)} ${MUSICAS[item.n].tom?'· Tom '+esc(MUSICAS[item.n].tom):'· Tom —'}${item.obs?`<span class="obs-musica-escala">📌 ${esc(item.obs)}</span>`:''}</div>`:'').join('')}
    <div class="row"><button type="button" onclick="abrirEdicaoEscala(${i})">✏️ Editar</button>
    <button type="button" class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button></div></div>`).join('')
    :'<div class="card">Nenhuma escala ainda.</div>')+'</div>';return;}
@@ -1462,6 +1546,7 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
   <label>Data</label><input id="editEscData" type="date" value="${esc(dataParaInput(x.data))}">
   <label>Culto</label><input id="editEscCulto" value="${esc(x.culto||'')}">
   <label>Equipe</label><textarea id="editEscEquipe" rows="4">${esc(x.equipe||'')}</textarea>
+  ${htmlOrdemEscala('edicao')}
   <label>Músicas</label><input id="buscaEditEsc" placeholder="Buscar música…" oninput="filtrarEdicaoEscala()">
   <div id="listaEditEsc" style="max-height:45dvh;overflow:auto"></div>
   <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="salvarEdicaoEscala()">💾 Salvar alterações</button>
@@ -1484,25 +1569,32 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
  <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
  <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button>
  <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div></div>`;}
-function abrirEdicaoEscala(i){escalaEditando=i;editEscMusicas=null;abrirSecaoLider('editar-escala');}
+function abrirEdicaoEscala(i){escalaEditando=i;
+ editEscMusicas=itensMusicasEscala((escalas()[i]||{}).musicas).map(item=>({n:item.n,obs:item.obs||''}));
+ abrirSecaoLider('editar-escala');}
 let editEscMusicas=null;
 function filtrarEdicaoEscala(){const el=$('listaEditEsc');if(!el)return;
- if(editEscMusicas===null)editEscMusicas=new Set((escalas()[escalaEditando]||{}).musicas||[]);
+ if(editEscMusicas===null)editEscMusicas=itensMusicasEscala((escalas()[escalaEditando]||{}).musicas)
+  .map(item=>({n:item.n,obs:item.obs||''}));
  const q=norm(($('buscaEditEsc')||{}).value||'');
  el.innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||norm(m.nome+' '+m.artista).includes(q))
- .map(([m,i])=>`<label class="check"><input type="checkbox" class="editEscMusica" value="${i}" ${editEscMusicas.has(i)?'checked':''} onchange="marcarMusicaEdicao(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
-function marcarMusicaEdicao(i,el){if(editEscMusicas===null)editEscMusicas=new Set();
- if(el.checked)editEscMusicas.add(i);else editEscMusicas.delete(i);}
+ .map(([m,i])=>`<label class="check"><input type="checkbox" class="editEscMusica" value="${i}" ${editEscMusicas.some(item=>item.n===i)?'checked':''} onchange="marcarMusicaEdicao(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
+function marcarMusicaEdicao(i,el){if(editEscMusicas===null)editEscMusicas=[];
+ if(el.checked){if(!editEscMusicas.some(item=>item.n===i))editEscMusicas.push({n:i,obs:''});}
+ else editEscMusicas=editEscMusicas.filter(item=>item.n!==i);
+ atualizarOrdemEscala('edicao');}
 async function salvarEdicaoEscala(){const i=escalaEditando,x=escalas()[i];if(!x)return;
+ const itens=itensMusicasEscala(editEscMusicas||x.musicas)
+  .map(item=>({n:item.n,obs:String(item.obs||'').trim()}));
  const dados={data:$('editEscData').value,culto:$('editEscCulto').value.trim(),
-  equipe:$('editEscEquipe').value.trim(),musicas:[...(editEscMusicas||new Set(x.musicas||[]))].sort((a,b)=>a-b)};
+  equipe:$('editEscEquipe').value.trim(),musicas:musicasEscalaParaSalvar(itens)};
  if(!dados.data||!dados.culto){alert('Preencha data e culto.');return;}
- if(!dados.musicas.length){alert('Escolha pelo menos uma música.');return;}
+ if(!itens.length){alert('Escolha pelo menos uma música.');return;}
  const dataBr=dados.data.split('-').reverse().join('/');
  if(x.id){try{await sbFetch('louvor_escalas?id=eq.'+x.id,{method:'PATCH',body:JSON.stringify(dados)});}
   catch(e){alert('Não deu pra salvar no banco.');return;}
-  escalasDB[i]=Object.assign({},x,{data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:dados.musicas});}
- else{const e=escalasLocais();e[i]={data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:dados.musicas};salvarEscalasLocais(e);}
+  escalasDB[i]=Object.assign({},x,{data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:itens});}
+ else{const e=escalasLocais();e[i]={data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:itens};salvarEscalasLocais(e);}
  editEscMusicas=null;alert('Escala atualizada! ✅');abrirSecaoLider('ver-escalas');}
 function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();publicarLetrasPendentes().then(()=>atualizarLetraNaTela());}
  else alert('Senha incorreta.');}
@@ -1524,18 +1616,21 @@ function alterarSenhaLider(){const a=$('novaSenhaLider').value,b=$('confSenhaLid
  localStorage.setItem('louvor-senha-lider',a);alert('Senha do líder alterada neste aparelho!');}
 function filtrarEscala(){const el=$('listaEsc');if(!el)return;const q=norm(($('buscaEsc')||{}).value||'');
  el.innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||norm(m.nome+' '+m.artista).includes(q))
- .map(([m,i])=>`<label class="check"><input type="checkbox" class="escMusica" value="${i}" ${rascunhoEscala.musicas.includes(i)?'checked':''} onchange="marcarMusicaEscala(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
+ .map(([m,i])=>`<label class="check"><input type="checkbox" class="escMusica" value="${i}" ${rascunhoEscala.musicas.some(item=>item.n===i)?'checked':''} onchange="marcarMusicaEscala(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
 async function criarEscala(){salvarRascunhoEscala();
- const musicas=[...rascunhoEscala.musicas];
+ const itens=itensMusicasEscala(rascunhoEscala.musicas)
+  .map(item=>({n:item.n,obs:String(item.obs||'').trim()}));
  if(!rascunhoEscala.data||!rascunhoEscala.culto.trim()){alert('Preencha data e culto.');return;}
- if(!musicas.length){alert('Escolha pelo menos uma música em 🎶 Escolher música pra escala.');abrirSecaoLider('escolher-musicas');return;}
- const dados={data:rascunhoEscala.data,culto:rascunhoEscala.culto.trim(),equipe:rascunhoEscala.equipe.trim(),musicas};
+ if(!itens.length){alert('Escolha pelo menos uma música em 🎶 Escolher música pra escala.');abrirSecaoLider('escolher-musicas');return;}
+ const dados={data:rascunhoEscala.data,culto:rascunhoEscala.culto.trim(),equipe:rascunhoEscala.equipe.trim(),
+  musicas:musicasEscalaParaSalvar(itens)};
  let noBanco=false;
  try{await sbFetch('louvor_escalas',{method:'POST',body:JSON.stringify(dados)});noBanco=true;}catch(e){}
  if(!noBanco){const e=escalasLocais();e.unshift({data:dados.data.split('-').reverse().join('/'),
-  culto:dados.culto,equipe:dados.equipe,musicas});salvarEscalasLocais(e);}
+  culto:dados.culto,equipe:dados.equipe,musicas:itens});salvarEscalasLocais(e);}
  await gravarAviso('🎶 Nova escala: '+dados.culto,
-  'Data: '+dados.data.split('-').reverse().join('/')+' · Músicas: '+musicas.map(n=>MUSICAS[n].nome).join(', '));
+  'Data: '+dados.data.split('-').reverse().join('/')+' · Músicas: '+itens.map((item,pos)=>
+   (pos+1)+'ª '+MUSICAS[item.n].nome+(item.obs?' (📌 '+item.obs+')':'')).join(', '));
  rascunhoEscala={data:'',culto:'',equipe:'',musicas:[]};secaoLider=null;
  alert(noBanco?'Escala salva no banco! Todos veem no Início.':'Escala salva neste aparelho (banco ainda não liberado).');
  ir('inicio');carregarBanco();}
