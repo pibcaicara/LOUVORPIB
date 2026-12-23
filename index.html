@@ -469,7 +469,9 @@ async function notificarNovaEscala(a){ /* notificacao local no aparelho que dete
   else new Notification(titulo,{body:corpo,tag:'louvor-nova-escala-'+a.id});
  }catch(e){}}
 async function carregarAvisosDB(){try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=100');
-  if(Array.isArray(rows)){const novos=rows.filter(r=>!String(r.titulo||'').startsWith('__')).slice(0,30);
+  if(Array.isArray(rows)){const apagados=new Set(rows.filter(r=>r.titulo==='__aviso_apagar__')
+    .map(r=>{try{return JSON.parse(r.texto||'{}').id;}catch(e){return null;}}).filter(x=>x!=null));
+   const novos=rows.filter(r=>!String(r.titulo||'').startsWith('__')&&!apagados.has(r.id)).slice(0,30);
    const mudou=JSON.stringify(novos.map(a=>a.id))!==JSON.stringify(avisosDB.map(a=>a.id));
    const vistosAntes=idsAvisosVistos(); /* null = primeira vez: aviso antigo nao notifica nem acende */
    avisosDB=novos;atualizarAvisosNaoLidos(); /* acende a bolinha vermelha em Avisos e no ☰ */
@@ -776,8 +778,7 @@ function fecharStory(semAtualizar){if(storyTimer){clearTimeout(storyTimer);story
  if(semAtualizar)return;
  if(aba!=='inicio'||atual!==null)irInicio(); /* fim do story: volta pra Home/feed */
  else atualizarStoriesHome();}
-function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
- const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
+function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcarVisto(x));
  $('app').innerHTML=`<div class="hero"><img class="hero-logo" src="logo-pib.png" alt="PIB no Caiçara"><div class="kicker" style="margin-top:10px">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>${estacaoAtual().rotulo?`<span class="estacao">${estacaoAtual().enfeite} ${estacaoAtual().rotulo}</span>`:''}</div>`
  +htmlStories()
  +(e.length?`<p class="secao">📅 Escala do culto</p><p class="sub" style="margin:0 4px 10px">✓ azul = já visualizou · sem cor = ainda não viu · toque no pontinho vermelho pra ver a observação.</p>`+cardEscala(e[0],0,true)
@@ -785,8 +786,6 @@ function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcar
   :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda.</span></div>`)
  +(avisosDB.length?`<p class="secao">📣 Aviso recente</p><div class="card" onclick="ir('avisos')" style="cursor:pointer"><b>${esc(avisosDB[0].titulo)}</b>${avisosDB[0].texto?`<br><span class="sub">${esc(avisosDB[0].texto)}</span>`:''}</div>`:'')
  +(!sbUser?cardConta():'')
- +`<p class="secao">⭐ Músicas em destaque</p>`
- +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i},false,'vocal')"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(i)}</div><span class="seta">›</span></div>`}).join('')
  +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório</span></div>`;}
 function verAvisos(){marcarAvisosVistos();$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
@@ -1475,12 +1474,30 @@ async function copiarEscala(i){const x=escalas()[i];
   .map((item,pos)=>MUSICAS[item.n]?`${pos+1}ª do culto — ${textoMusica(item.n)}${item.obs?'\n📌 '+item.obs:''}`:'')
   .filter(Boolean).join('\n\n');
  await navigator.clipboard.writeText(t);alert('Escala copiada com os links!');}
-async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const x=escalas()[i];
+function avisoDaEscala(a,x){return !!a&&String(a.titulo||'')==='🎶 Nova escala: '+String((x&&x.culto)||'').trim()
+ &&String(a.texto||'').startsWith('Data: '+String((x&&x.data)||'')+' · Músicas:');}
+async function apagarAvisosDaEscala(x){let candidatos=avisosDB.slice();
+ try{const rows=await sbFetch('louvor_avisos?select=*&titulo=eq.'
+   +encodeURIComponent('🎶 Nova escala: '+String(x.culto||'').trim())+'&order=criado_em.desc&limit=100');
+  if(Array.isArray(rows))candidatos=rows;}catch(e){}
+ const alvos=candidatos.filter(a=>avisoDaEscala(a,x)&&a.id!=null),apagados=new Set();
+ for(const a of alvos){let ok=false;
+  try{const r=await sbFetch('louvor_avisos?id=eq.'+a.id,{method:'DELETE'});
+   ok=Array.isArray(r)&&r.length>0;}catch(e){}
+  if(!ok){try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify(
+    {titulo:'__aviso_apagar__',texto:JSON.stringify({id:a.id,apagadoEm:Date.now()})})});
+   ok=true;}catch(e){}}
+  if(ok)apagados.add(a.id);}
+ if(apagados.size){avisosDB=avisosDB.filter(a=>!apagados.has(a.id));atualizarAvisosNaoLidos();}
+ return{alvos:alvos.length,apagados:apagados.size};}
+async function excluirEscala(i){if(!confirm('Excluir esta escala e os avisos dela?'))return;const x=escalas()[i];if(!x)return;
  if(x.id){try{await sbFetch('louvor_escalas?id=eq.'+x.id,{method:'DELETE'});}catch(e){alert('Não deu pra excluir no banco.');return;}
   escalasDB.splice(i,1);}
  else{const e=escalasLocais();e.splice(i,1);salvarEscalasLocais(e);}
+ const r=await apagarAvisosDaEscala(x); /* some a escala, somem os avisos dela */
  if(secaoLider==='editar-escala'){escalaEditando=null;editEscMusicas=null;secaoLider='editar-escalas';}
- render();}
+ render();
+ if(r.alvos>r.apagados)alert('Escala excluída, mas o aviso dela não saiu do banco agora.');}
 async function desenharMembrosEscala(){const el=$('membrosEscala');if(!el)return;
  const ms=await carregarMembros();const el2=$('membrosEscala');if(!el2)return;
  el2.innerHTML=ms.map(m=>`<button class="chat-chip" onclick="inserirNaEscala('${esc(m.funcao||'Equipe').replace(/'/g,"\\'")}','${esc(nomeExibicao(m)).replace(/'/g,"\\'")}')">➕ ${esc(rotuloMembro(m))}</button>`).join('');}
