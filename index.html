@@ -434,10 +434,12 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
  if(atual!==null)atualizarLetraNaTela();
  else if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
  else if(['inicio','escalas','avisos'].includes(aba))render();}
+let publicandoAvisoProprio=false;
 async function gravarAviso(titulo,texto){const proprio=!String(titulo||'').startsWith('__');
  const antes=proprio?new Set(avisosDB.map(a=>a.id)):null;
  try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo,texto})});}catch(e){}
- if(proprio){await carregarAvisosDB(); /* quem publicou nao acende o proprio pontinho */
+ if(proprio){publicandoAvisoProprio=true;
+  try{await carregarAvisosDB();}finally{publicandoAvisoProprio=false;} /* quem publicou nao acende o proprio pontinho nem se notifica */
   const vistos=idsAvisosVistos()||[];
   avisosDB.forEach(a=>{if(a.id!=null&&!antes.has(a.id)&&!vistos.includes(a.id))vistos.push(a.id);});
   try{localStorage.setItem('louvor-avisos-vistos',JSON.stringify(vistos.slice(-300)));}catch(e){}
@@ -455,10 +457,32 @@ function atualizarAvisosNaoLidos(){const vistos=idsAvisosVistos();
  if(vistos===null){marcarAvisosVistos();return;} /* primeira vez: aviso antigo nao acende */
  if(aba==='avisos'&&atual===null){marcarAvisosVistos();return;}
  avisosNaoLidos=avisosDB.filter(a=>a.id!=null&&!vistos.includes(a.id)).length;atualizarPontinhos();}
+function idsAvisosNotificados(){try{const v=JSON.parse(localStorage.getItem('louvor-avisos-notificados')||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}}
+async function notificarNovaEscala(a){ /* notificacao local no aparelho que detectou a escala nova */
+ if(!sbUser||!prefs.notificacoes||!('Notification' in window)||Notification.permission!=='granted')return;
+ const titulo='🎶 Nova escala no Louvor PIB',corpo=(a.titulo||'Nova escala')+(a.texto?'\n'+a.texto:'');
+ try{let reg=null;
+  if('serviceWorker' in navigator)reg=await Promise.race([navigator.serviceWorker.ready,
+   new Promise(r=>setTimeout(()=>r(null),3000))]);
+  if(reg&&reg.showNotification)await reg.showNotification(titulo,{body:corpo,icon:'logo-pib.png',
+   tag:'louvor-nova-escala-'+a.id});
+  else new Notification(titulo,{body:corpo,tag:'louvor-nova-escala-'+a.id});
+ }catch(e){}}
 async function carregarAvisosDB(){try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=100');
   if(Array.isArray(rows)){const novos=rows.filter(r=>!String(r.titulo||'').startsWith('__')).slice(0,30);
    const mudou=JSON.stringify(novos.map(a=>a.id))!==JSON.stringify(avisosDB.map(a=>a.id));
-   avisosDB=novos;atualizarAvisosNaoLidos();return mudou;}}catch(e){}return false;}
+   const vistosAntes=idsAvisosVistos(); /* null = primeira vez: aviso antigo nao notifica nem acende */
+   avisosDB=novos;atualizarAvisosNaoLidos(); /* acende a bolinha vermelha em Avisos e no ☰ */
+   if(vistosAntes!==null&&!publicandoAvisoProprio&&!(aba==='avisos'&&atual===null)){
+    const notificados=idsAvisosNotificados();
+    const escalasNovas=novos.filter(a=>a.id!=null&&String(a.titulo||'').startsWith('🎶 Nova escala')
+     &&!vistosAntes.includes(a.id)&&!notificados.includes(a.id));
+    if(escalasNovas.length){ /* marca antes de notificar: uma vez so, sem repetir a cada poll/reabertura */
+     escalasNovas.forEach(a=>notificados.push(a.id));
+     try{localStorage.setItem('louvor-avisos-notificados',JSON.stringify(notificados.slice(-300)));}catch(e){}
+     await notificarNovaEscala(escalasNovas[0]); /* a mais recente; as demais ficam no pontinho/Avisos */
+     atualizarPontinhos();}}
+   return mudou;}}catch(e){}return false;}
 function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)return '👤';
  return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
@@ -1001,7 +1025,7 @@ async function sairConta(){const token=sbToken;
  storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];avisosNaoLidos=0;letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
  ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto','louvor-foto-em',
-  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-chat-nao-lidas']
+  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-avisos-notificados','louvor-chat-nao-lidas']
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
  try{sessionStorage.removeItem('louvor-lider');}catch(e){}
  fecharCameraStory();fecharStory(true);fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
