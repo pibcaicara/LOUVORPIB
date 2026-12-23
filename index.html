@@ -341,14 +341,13 @@ function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
  return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
 function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
-function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
- $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
+function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['chat','💬 Chat'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
+ $('menu').innerHTML=`<div class="menu-fundo" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
  <div style="text-align:center;margin-bottom:12px">
- <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
+ <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();ir('conta')">${fotoHtml()}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
- ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
- <button data-tut="chat" class="menu-item" onclick="fecharMenu();abrirChat()">💬 Chat</button>
+ ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}</button>`).join('')}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
@@ -362,10 +361,10 @@ function armarVoltarCelular(){try{history.pushState({louvor:'app'},'');}catch(e)
 window.addEventListener('popstate',()=>{
  if($('storyCamera')){fecharCameraStory();armarVoltarCelular();return;}
  if($('storyViewer')){fecharStory();armarVoltarCelular();return;}
+ if(document.getElementById('tutDica')||document.body.classList.contains('tut-on')){fecharTutorial();armarVoltarCelular();return;}
  if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
  if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
  if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
- if(document.getElementById('tutDica')){fecharTutorial();armarVoltarCelular();return;}
  if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
  if(aba!=='inicio'||atual!==null){voltarTela();armarVoltarCelular();return;}
  /* já está na Home: deixa o voltar sair do app de verdade */
@@ -698,19 +697,19 @@ function pedirNotificacoesCadastro(){prefs.notificacoes=true;salvarPrefs();
  <p>Antes de mais nada, ${esc(primeiroNome())}: ative pra receber aviso de <b>escala nova, música nova</b> e o <b>lembrete abençoador da manhã</b> com seu nome. 🙏</p>
  <label class="mini-check" style="justify-content:center"><input type="checkbox" checked onchange="prefs.notificacoes=this.checked;salvarPrefs()"> Notificações ativadas</label>
  <div class="row" style="justify-content:center"><button class="btn-destaque" onclick="confirmarNotificacoesCadastro()">🔔 Ativar agora</button>
- <button class="btn2" onclick="fecharOverlay();mostrarTutorial()">Agora não</button></div>`);}
+ <button class="btn2" onclick="fecharOverlay();mostrarTutorialCadastro()">Agora não</button></div>`);}
 async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativarNotificacoes();
- fecharOverlay();mostrarTutorial();}
-let tutPasso=0;
+ fecharOverlay();mostrarTutorialCadastro();}
+let tutPasso=0,tutAtivo=false;
 const TUTORIAL=[
- ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou.'],
+ ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou. No topo ficam as bolinhas dos stories: toque na sua foto com + para postar.'],
  ['cifras','🎸 Cifras','Todas as músicas numeradas com tom, para os instrumentistas. Busque por número, nome ou trecho.'],
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
  ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
  ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
- ['chat','💬 Chat','Converse com todos ou direto com um integrante. Use @ para marcar alguém.'],
- ['conta','👤 Conta','Seus dados do cadastro e sua foto. Você fica logado.'],
- ['config','⚙️ Configurações','Tema, cores, fonte, notificações e sair do app ficam aqui.'],
+ ['chat','💬 Chat','Converse com todos ou direto com um integrante. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, e apague a sua mensagem para todos se precisar.'],
+ ['conta','👤 Conta','Seus dados do cadastro e sua foto. Em Editar perfil você muda nome, apelido e função — vale na lista de membros, no chat e na escala. Você fica logado.'],
+ ['config','⚙️ Configurações','Tema, cores, fonte e notificações ficam aqui — e também o botão para ver este tutorial de novo quando quiser.'],
  ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
 function estacaoAtual(){const h=new Date(),m=h.getMonth()+1,d=h.getDate(),ano=h.getFullYear();
  const domingo=(mes,n)=>{const x=new Date(ano,mes-1,1);return 1+((7-x.getDay())%7)+(n-1)*7;};
@@ -725,9 +724,15 @@ function estacaoAtual(){const h=new Date(),m=h.getMonth()+1,d=h.getDate(),ano=h.
  return{id:'',enfeite:'',rotulo:''};}
 function aplicarEstacao(){const e=estacaoAtual();document.body.dataset.estacao=e.id;
  const el=document.getElementById('logoEnfeite');if(el)el.textContent=e.enfeite;}
-function fecharTutorial(){const d=document.getElementById('tutDica');if(d)d.remove();const f=document.getElementById('tutFundo');if(f)f.remove();document.body.classList.remove('tut-on');
- fecharOverlay();fecharMenu();try{localStorage.setItem('louvor-tutorial-visto','1');}catch(e){}irInicio();}
-function mostrarTutorial(){tutPasso=0;fecharMenu();desenharTutorial();}
+function fecharTutorial(){tutAtivo=false;const d=document.getElementById('tutDica');if(d)d.remove();const f=document.getElementById('tutFundo');if(f)f.remove();document.body.classList.remove('tut-on');
+ fecharOverlay();fecharMenu();try{localStorage.setItem('louvor-tutorial-visto','1');if(sbUser)localStorage.setItem('louvor-tutorial-visto-'+sbUser.id,'1');}catch(e){}irInicio();}
+function mostrarTutorial(){tutAtivo=true;tutPasso=0;fecharMenu();desenharTutorial();}
+function mostrarTutorialCadastro(){try{if(localStorage.getItem('louvor-tutorial-visto')||(sbUser&&localStorage.getItem('louvor-tutorial-visto-'+sbUser.id)))return;}catch(e){}
+ mostrarTutorial();}
+function tutCliqueMenu(opcao){if(!tutAtivo)return false;
+ /* clicar nas opcoes nao sai do tutorial: avanca um passo; so acaba no Fechar/Comecar */
+ if(tutPasso>=1&&tutPasso<TUTORIAL.length){tutPasso++;desenharTutorial();}
+ return true;}
 function posicionarDicaTutorial(){
  const dica=document.getElementById('tutDica'),alvo=document.querySelector('.menu-item.tut-zoom'),lateral=document.querySelector('.menu-lateral');
  if(!dica||!alvo)return;
@@ -1379,7 +1384,6 @@ async function verificarInbox(){if(!sbUser)return;
 try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
 aplicarEstacao();render();
-try{if(!localStorage.getItem('louvor-tutorial-visto'))setTimeout(mostrarTutorial,700);}catch(e){}
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
 carregarBanco();carregarMembros().then(()=>{if(atual===null)render();});verificarInbox();setInterval(()=>{verificarInbox();carregarLetrasCompartilhadas(true);},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
