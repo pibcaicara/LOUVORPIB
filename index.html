@@ -261,6 +261,12 @@ const VAPID_PUB='BBuTW0VghUA3toYM4DWXSTKH17rDr08TlwUmfaCKVkYo5pshGJx9yiQ3dvtnxnu
 let aba=localStorage.getItem('louvor-tela')||'inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null,historico=[];
 let modoDetalhe=localStorage.getItem('louvor-modo-detalhe')||'vocal';if(modoDetalhe!=='cifras'&&modoDetalhe!=='vocal')modoDetalhe='vocal';
 let fotoUsuario=localStorage.getItem('louvor-foto')||'';
+let fotoUsuarioEm=Number(localStorage.getItem('louvor-foto-em')||0)||0;
+const fotoValida=f=>typeof f==='string'&&f.startsWith('data:image/')&&f.length<400000;
+function aplicarFotoUsuario(f,em){if(!fotoValida(f))return false;fotoUsuario=f;fotoUsuarioEm=Number(em)||0;
+ try{localStorage.setItem('louvor-foto',fotoUsuario);localStorage.setItem('louvor-foto-em',String(fotoUsuarioEm));}catch(e){}return true;}
+function limparFotoLocal(){fotoUsuario='';fotoUsuarioEm=0;
+ try{localStorage.removeItem('louvor-foto');localStorage.removeItem('louvor-foto-em');}catch(e){}}
 let tema=localStorage.getItem('louvor-tema')||'escuro';
 let prefs={notificacoes:true,corBotao:'#7c4dff',fonte:'padrao',corLetra:'',corFundo:'',obsEscala:''};
 try{prefs=Object.assign(prefs,JSON.parse(localStorage.getItem('louvor-prefs')||'{}'));}catch(e){}
@@ -340,12 +346,24 @@ function guardarSessao(){if(sbToken)localStorage.setItem('louvor-token',sbToken)
  if(sbUser)localStorage.setItem('louvor-user',JSON.stringify(sbUser));
  if(perfil)localStorage.setItem('louvor-perfil',JSON.stringify(perfil));}
 async function carregarPerfil(){if(!sbUser)return;
+ let fotoBanco='',fotoBancoEm=0;
  try{const rows=await sbFetch('louvor_perfis?id=eq.'+sbUser.id+'&select=*');
-  if(Array.isArray(rows)&&rows[0])perfil=Object.assign({},perfil,rows[0]);}catch(e){}
- try{const rows=await sbFetch('louvor_avisos?titulo=eq.__perfil__&select=texto&order=criado_em.desc&limit=100');
-  for(const r of (Array.isArray(rows)?rows:[])){try{const d=JSON.parse(r.texto||'{}');
-   if(d.id===sbUser.id){perfil=Object.assign({},perfil,d);break;}}catch(e){}}}catch(e){}
- if(perfil)guardarSessao();}
+  if(Array.isArray(rows)&&rows[0]){const r=Object.assign({},rows[0]);
+   if(fotoValida(r.foto)){fotoBanco=r.foto;fotoBancoEm=Number(r.fotoEm)||0;}
+   delete r.foto;delete r.fotoEm;perfil=Object.assign({},perfil,r);}}catch(e){}
+ let rowsPerfil=null;
+ try{rowsPerfil=await sbFetch('louvor_avisos?titulo=eq.__perfil__&texto=like.*'+encodeURIComponent(sbUser.id)+'*&select=texto&order=criado_em.desc&limit=5');}
+ catch(e){try{rowsPerfil=await sbFetch('louvor_avisos?titulo=eq.__perfil__&select=texto&order=criado_em.desc&limit=100');}catch(e2){}}
+ for(const r of (Array.isArray(rowsPerfil)?rowsPerfil:[])){try{const d=JSON.parse(r.texto||'{}');
+  if(d.id===sbUser.id){if(fotoValida(d.foto)){fotoBanco=d.foto;fotoBancoEm=Number(d.fotoEm)||0;}
+   delete d.foto;delete d.fotoEm;perfil=Object.assign({},perfil,d);break;}}catch(e){}}
+ if(perfil){delete perfil.foto;delete perfil.fotoEm;guardarSessao();}
+ /* foto: a mais nova vence; banco restaura ao logar, aparelho sobe a que escolheu offline */
+ if(fotoValida(fotoUsuario)&&fotoUsuario!==fotoBanco&&(!fotoBanco||fotoUsuarioEm>fotoBancoEm)){
+  if(!fotoUsuarioEm)fotoUsuarioEm=Date.now();
+  try{localStorage.setItem('louvor-foto-em',String(fotoUsuarioEm));}catch(e){}
+  if(perfil)await gravarPerfilBanco(perfil);
+ }else if(fotoBanco)aplicarFotoUsuario(fotoBanco,fotoBancoEm);}
 async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?select=*&order=data.desc');
   if(Array.isArray(rows))escalasDB=rows.map(x=>({id:x.id,data:(x.data||'').split('-').reverse().join('/'),
    culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
@@ -738,9 +756,11 @@ async function salvarPerfil(){const nome=$('editNome').value.trim();if(!nome){al
  guardarSessao();
  membrosCache=null;await gravarPerfilBanco(perfil);
  alert('Perfil salvo! ✅');render();}
-async function gravarPerfilBanco(p){try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(p)});}
- catch(e){try{const q=Object.assign({},p);delete q.apelido;await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(q)});}catch(e2){}}
- try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__perfil__',texto:JSON.stringify({id:p.id,nome:p.nome,apelido:p.apelido||'',genero:p.genero,funcao:p.funcao})})});}catch(e){}}
+async function gravarPerfilBanco(p){const q=Object.assign({},p);delete q.foto;delete q.fotoEm;
+ try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(q)});}
+ catch(e){try{delete q.apelido;await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(q)});}catch(e2){}}
+ try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__perfil__',texto:JSON.stringify({id:p.id,nome:p.nome,apelido:p.apelido||'',genero:p.genero,funcao:p.funcao,foto:fotoValida(fotoUsuario)?fotoUsuario:'',fotoEm:fotoUsuarioEm||0})})});return true;}
+ catch(e){return false;}}
 function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linear-gradient(135deg,#c9a7eb,#8e6cc8)','#e8a2bf','#f2c4ce','#2b2b2b','#5b4a68','#7c4dff','#8a6d3b','#37474f'];
  const coresLetra=['','#ffffff','#111111','#4a5d3a','#c9a7eb','#e8a2bf','#f5f0e6','#221447'];
  const coresFundo=['','#111111','#ffffff','#2e3b28','#e6ddf2','#f7e3ea','#241055','#f5f2ff','#1c1c1e'];
@@ -768,11 +788,14 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
 function atualizarPrevia(){const b=$('previaBotao'),t=$('previaTexto'),pv=$('previaConfig');if(b)b.style.background=prefs.corBotao;if(t){t.style.color=prefs.corLetra||'';t.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;}if(pv&&prefs.corFundo)pv.style.background=prefs.corFundo;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
- im.onload=()=>{const cv=document.createElement('canvas');const lado=Math.min(im.width,im.height);
+ im.onload=async()=>{const cv=document.createElement('canvas');const lado=Math.min(im.width,im.height);
  cv.width=cv.height=192;cv.getContext('2d').drawImage(im,(im.width-lado)/2,(im.height-lado)/2,lado,lado,0,0,192,192);
- fotoUsuario=cv.toDataURL('image/jpeg',0.85);
- try{localStorage.setItem('louvor-foto',fotoUsuario);}catch(e){}
- alert('Foto salva! 📸');render();};
+ aplicarFotoUsuario(cv.toDataURL('image/jpeg',0.85),Date.now());render();
+ let noBanco=false;
+ if(sbUser){if(!perfil)await carregarPerfil();
+  if(perfil)noBanco=await gravarPerfilBanco(perfil);}
+ alert(noBanco?'Foto salva na sua conta! 📸':'Foto salva neste aparelho. Sem conexão pra salvar na conta — ela sobe quando entrar com internet.');
+ render();};
  im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
  im.src=String(leitor.result);};leitor.readAsDataURL(arq);input.value='';}
 function alternarNotificacoes(ativo){prefs.notificacoes=!!ativo;salvarPrefs();
@@ -887,14 +910,16 @@ async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cad
  try{let d=await sbAuth('signup',{email,password:senha});
   if(!d.access_token)d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('Não deu pra criar a conta: '+((d&&(d.msg||d.message))||'tente de novo'));return;}
-  sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
+  sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;limparFotoLocal();perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
   await gravarPerfilBanco(perfil);
   tutCadastroMostradoUid=null;telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
  try{const d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('E-mail ou senha incorretos.');return;}
-  sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;guardarSessao();await carregarPerfil();
+  const idAnterior=sbUser&&sbUser.id;sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;
+  if(idAnterior&&idAnterior!==sbUser.id)limparFotoLocal();
+  guardarSessao();await carregarPerfil();
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
   guardarSessao();telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();verificarInbox();
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
@@ -904,11 +929,11 @@ async function sairConta(){const token=sbToken;
     headers:{'apikey':SB_KEY,'Authorization':'Bearer '+token}}),
    new Promise(r=>setTimeout(r,2500))]);}catch(e){}}
  /* sai de verdade: sem sessao, sem perfil e sem area do lider */
- sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;telaAuth='inicio';
+ sbToken=null;sbRefresh=null;sbUser=null;perfil=null;limparFotoLocal();lider=false;telaAuth='inicio'; /* foto sai do aparelho, mas fica salva no banco (__perfil__) e volta ao logar */
  membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;chatResposta=null;chatDestinoAberto=false;chatMarcadoId=null;
  storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];avisosNaoLidos=0;letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
- ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto',
+ ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto','louvor-foto-em',
   'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-chat-nao-lidas']
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
  try{sessionStorage.removeItem('louvor-lider');}catch(e){}
@@ -1187,7 +1212,7 @@ let membrosCache=null;
 async function carregarMembros(){try{const rows=await sbFetch('louvor_perfis?select=*&order=nome.asc');
   if(Array.isArray(rows))membrosCache=rows;}catch(e){}
  try{const rows=await sbFetch('louvor_avisos?titulo=eq.__perfil__&select=texto&order=criado_em.asc&limit=300');
-  const extras={};(Array.isArray(rows)?rows:[]).forEach(r=>{try{const d=JSON.parse(r.texto||'{}');if(d.id)extras[d.id]=d;}catch(e){}});
+  const extras={};(Array.isArray(rows)?rows:[]).forEach(r=>{try{const d=JSON.parse(r.texto||'{}');delete d.foto;delete d.fotoEm;if(d.id)extras[d.id]=d;}catch(e){}});
   if(membrosCache)membrosCache=membrosCache.map(m=>Object.assign({},m,extras[m.id]||{}));
   else membrosCache=Object.values(extras);}catch(e){}
  if(perfil&&sbUser){membrosCache=membrosCache||[];const i=membrosCache.findIndex(m=>m.id===sbUser.id);
@@ -1661,7 +1686,7 @@ async function verificarInbox(){if(!sbUser)return;
 try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
 aplicarEstacao();render();
-if(sbUser){carregarPerfil().then(()=>{if(sbUser&&['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
+if(sbUser){carregarPerfil().then(()=>{if(sbUser&&atual===null)render();});
 carregarBanco();carregarMembros().then(()=>{if(sbUser&&atual===null)render();});verificarInbox();}
 setInterval(()=>{if(!sbUser)return;verificarInbox();carregarLetrasCompartilhadas(true);},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
