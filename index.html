@@ -466,8 +466,9 @@ async function notificarNovaEscala(a){ /* notificacao local no aparelho que dete
   if('serviceWorker' in navigator)reg=await Promise.race([navigator.serviceWorker.ready,
    new Promise(r=>setTimeout(()=>r(null),3000))]);
   if(reg&&reg.showNotification)await reg.showNotification(titulo,{body:corpo,icon:'logo-pib.png',
-   tag:'louvor-nova-escala-'+a.id});
-  else new Notification(titulo,{body:corpo,tag:'louvor-nova-escala-'+a.id});
+   tag:'louvor-nova-escala-'+a.id,data:{destino:'avisos'}});
+  else{const n=new Notification(titulo,{body:corpo,tag:'louvor-nova-escala-'+a.id});
+   n.onclick=()=>{try{window.focus();}catch(e){}ir('avisos');n.close();};}
  }catch(e){}}
 async function carregarAvisosDB(){try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=100');
   if(Array.isArray(rows)){const apagados=new Set(rows.filter(r=>r.titulo==='__aviso_apagar__')
@@ -499,7 +500,7 @@ function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 I
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();tocarMinhaBolinha()" aria-label="Novo story">${fotoHtml(true)}<span style="display:block;margin-top:6px;font-weight:800;font-size:14px;color:inherit">Novo story</span></button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
- ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${i[0]==='lider'?' menu-item-lider':''}${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}${i[0]==='chat'?'<span id="pontoChatMenu" class="ponto-notif" style="display:'+(chatNaoLidas>0?'':'none')+'" aria-label="Conversa nova"></span>':i[0]==='avisos'?'<span id="pontoAvisosMenu" class="ponto-notif" style="display:'+(avisosNaoLidos>0?'':'none')+'" aria-label="Aviso novo"></span>':''}</button>`).join('')}
+ ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${i[0]==='lider'?' menu-item-lider':''}${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChatPendente()':`ir('${i[0]}')`}">${i[1]}${i[0]==='chat'?'<span id="pontoChatMenu" class="ponto-notif" style="display:'+(chatNaoLidas>0?'':'none')+'" aria-label="Conversa nova"></span>':i[0]==='avisos'?'<span id="pontoAvisosMenu" class="ponto-notif" style="display:'+(avisosNaoLidos>0?'':'none')+'" aria-label="Aviso novo"></span>':''}</button>`).join('')}
  ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
@@ -1014,7 +1015,7 @@ async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('lo
   if(idAnterior&&idAnterior!==sbUser.id)limparFotoLocal();
   guardarSessao();await carregarPerfil();
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
-  guardarSessao();telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();verificarInbox();
+  guardarSessao();telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();abrirNovidadeAoEntrar();
   renovarInscricaoPush(); /* o sair desregistrou o SW: renova o push sem pedir permissão de novo */
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
 /* Ao sair: limpa só o cache do app e desregistra o service worker, pra próxima
@@ -1033,13 +1034,13 @@ async function sairConta(){const token=sbToken;
    new Promise(r=>setTimeout(r,2500))]);}catch(e){}}
  /* sai de verdade: sem sessao, sem perfil e sem area do lider */
  sbToken=null;sbRefresh=null;sbUser=null;perfil=null;limparFotoLocal();lider=false;telaAuth='inicio'; /* foto sai do aparelho, mas fica salva no banco (__perfil__) e volta ao logar */
- membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;chatResposta=null;chatDestinoAberto=false;chatMarcadoId=null;
+ membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;chatResposta=null;chatDestinoAberto=false;chatMarcadoId=null;chatPendentes={grupo:false,individual:null};destinoNotificacaoPendente=null;
  storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];avisosNaoLidos=0;letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
  ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto','louvor-foto-em',
-  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-avisos-notificados','louvor-chat-nao-lidas']
+  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-avisos-notificados','louvor-chat-nao-lidas','louvor-chat-pendentes']
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
- try{sessionStorage.removeItem('louvor-lider');}catch(e){}
+ try{sessionStorage.removeItem('louvor-lider');sessionStorage.removeItem('louvor-destino-notificacao');}catch(e){}
  fecharCameraStory();fecharStory(true);fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
  tutAtivo=false;tutCadastroMostradoUid=null;const _td=document.getElementById('tutDica');if(_td)_td.remove();
  const _tf=document.getElementById('tutFundo');if(_tf)_tf.remove();document.body.classList.remove('tut-on');
@@ -1076,8 +1077,9 @@ async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('
    body:JSON.stringify({usuario:sbUser?sbUser.id:primeiroNome(),endpoint:j.endpoint,chaves:JSON.stringify(j.keys||{})})});
   inscrito=true;}catch(e){}}
  const texto=msgManha();
- if(reg&&reg.showNotification)await reg.showNotification('Louvor PIB no Caiçara 🎶',{body:texto,icon:'manifest.json'});
- else new Notification('Louvor PIB no Caiçara 🎶',{body:texto});
+ if(reg&&reg.showNotification)await reg.showNotification('Louvor PIB no Caiçara 🎶',{body:texto,icon:'logo-pib.png',data:{destino:'inicio'}});
+ else{const n=new Notification('Louvor PIB no Caiçara 🎶',{body:texto});
+  n.onclick=()=>{try{window.focus();}catch(e){}irInicio();n.close();};}
  alert(inscrito?'Notificações ativadas e registradas! 🙏':'Notificações ativadas neste aparelho! 🙏');}
 const numeroMusica=i=>i+1; /* número único: mesmo em Cifras e Vocal/Letra */
 const seloNumero=i=>`<span class="num" style="width:64px;height:64px;font-size:26px;flex:none" title="Número da música">${numeroMusica(i)}</span>`;
@@ -1448,7 +1450,7 @@ async function enviarCompartilharMusica(){const e=compartilharMusicaEstado;if(!e
   if(!chatMsgs.some(x=>x.ts===msg.ts&&x.deId===msg.deId))chatMsgs.push(msg);}
  compartilharMusicaEstado=null;fecharOverlay();
  chatConversa=destinos[0];chatMarcadoId=null;chatResposta=null;
- await abrirChat();
+ await abrirChat(destinos[0]);
  if(destinos.length>1&&destinos[0]!=='todos')alert('Música enviada para '+destinos.length+' membros.');
  if(falhas)alert('Salvo neste aparelho (banco não respondeu agora).');}
 async function compartilharNoChat(i,comLetra){fecharOverlay();chatMusicaPendente=i;
@@ -1807,7 +1809,7 @@ async function confirmarNovaMusica(){const nome=$('novaNome').value.trim();
  if(ehNova){mostrarBalaoNova(idx);
   if('Notification' in window&&Notification.permission==='granted'&&prefs.notificacoes){
    try{const reg=await navigator.serviceWorker.ready;
-    reg.showNotification('🎵 Música nova adicionada — canção '+numero,{body:m.nome+(m.artista?' — '+m.artista:'')+'. Toque pra conferir a letra com vídeo 🙏'});}catch(e){}}}
+    reg.showNotification('🎵 Música nova adicionada — canção '+numero,{body:m.nome+(m.artista?' — '+m.artista:'')+'. Toque pra conferir a letra com vídeo 🙏',icon:'logo-pib.png',data:{destino:'musica',musica:idx}});}catch(e){}}}
  alert((ehNova?'Música adicionada':'Música atualizada')+' — nº '+numero+'\n'+m.nome+(m.artista?' — '+m.artista:'')
   +'\nVídeo em Cifras e Vocal'+(cifra?' · cifra salva':'')+(letra?' · letra salva':' · letra: pegue em Vocal'));
  secaoLider=null;aba='vocal';abrir(idx,false,'vocal');
@@ -1825,6 +1827,7 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
    Mensagens gravadas em louvor_avisos (titulo __chat__, texto JSON).
    Encaminhamentos em __compartilhar__. Sem tabela nova. */
 let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=Number(localStorage.getItem('louvor-chat-nao-lidas')||0)||0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null,chatResposta=null,chatDestinoAberto=false,chatMarcadoId=null,chatPressTimer=null,chatPressInicio=null;
+let chatPendentes=lerChatPendentes(),destinoNotificacaoPendente=lerDestinoNotificacao();
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
 const meuApelidoChat=()=>((perfil&&perfil.apelido)||'').trim()||meuNomeChat();
@@ -1836,6 +1839,56 @@ function cabecaMsgChat(m){const membro=(membrosCache||[]).find(x=>x.id===m.deId)
  const nome=(membro&&membro.nome)||(m.deId===meuId()&&perfil&&perfil.nome)||m.deNome||'Integrante';
  const apelido=m.deApelido||(membro&&membro.apelido)||m.deNome||nome.split(' ')[0];
  return `<small class="chat-nome" style="color:${corNomeChat(m.deId,apelido)}">${esc(nome)} <span class="arroba">@${esc(String(apelido).replace(/^@/,''))}</span>${m.lider?' 👑':''}</small>`;}
+function lerChatPendentes(){try{const v=JSON.parse(localStorage.getItem('louvor-chat-pendentes')||'null');
+ if(v&&typeof v==='object')return{grupo:!!v.grupo,individual:v.individual?String(v.individual):null};}catch(e){}
+ return{grupo:false,individual:null};}
+function salvarChatPendentes(){try{localStorage.setItem('louvor-chat-pendentes',JSON.stringify(chatPendentes));}catch(e){}}
+function registrarChatPendente(d){if(!d)return;
+ if(d.paraId==='todos')chatPendentes.grupo=true;
+ else if(d.paraId===meuId()&&d.deId&&String(d.deId)!==String(meuId()))chatPendentes.individual=String(d.deId);
+ salvarChatPendentes();}
+function limparChatPendentes(){chatPendentes={grupo:false,individual:null};salvarChatPendentes();}
+/* Prioridade ao abrir: se tiver grupo e individual, cai no chat aberto (grupo).
+   Só individual: cai direto na conversa dessa pessoa. */
+function destinoChatPendente(extra){const extraId=extra?String(extra):null;
+ if(chatPendentes.grupo||extraId==='todos')return 'todos';
+ return extraId||chatPendentes.individual||null;}
+function normalizarDestinoNotificacao(d){if(!d||typeof d!=='object')return null;
+ const destino=d.destino||d.abrir||(d.conversa?'chat':null);
+ if(!['chat','avisos','musica','inicio'].includes(destino))return null;
+ return{destino,conversa:d.conversa?String(d.conversa):null,
+  musica:d.musica!=null&&d.musica!==''?Number(d.musica):null};}
+function guardarDestinoNotificacao(d){destinoNotificacaoPendente=normalizarDestinoNotificacao(d);
+ try{if(destinoNotificacaoPendente)sessionStorage.setItem('louvor-destino-notificacao',JSON.stringify(destinoNotificacaoPendente));
+  else sessionStorage.removeItem('louvor-destino-notificacao');}catch(e){}}
+function lerDestinoNotificacao(){try{const params=new URLSearchParams(location.search);
+  if(params.has('abrir')){const d=normalizarDestinoNotificacao({destino:params.get('abrir'),
+    conversa:params.get('conversa'),musica:params.get('musica')});
+   params.delete('abrir');params.delete('conversa');params.delete('musica');
+   const q=params.toString();
+   try{history.replaceState(history.state,'',location.pathname+(q?'?'+q:'')+location.hash);}catch(e){}
+   if(d){try{sessionStorage.setItem('louvor-destino-notificacao',JSON.stringify(d));}catch(e){}return d;}}}catch(e){}
+ try{return normalizarDestinoNotificacao(JSON.parse(sessionStorage.getItem('louvor-destino-notificacao')||'null'));}
+ catch(e){return null;}}
+async function abrirChatPendente(extra){if(!sbUser){render();return false;}
+ const destino=destinoChatPendente(extra)||(chatAberto?chatConversa:'todos');
+ await abrirChat(destino);return true;}
+async function abrirNovidadeChat(extra){if(!sbUser)return false;
+ await verificarInbox(); /* confere grupo + individual antes de escolher */
+ const destino=destinoChatPendente(extra);if(!destino)return false;
+ await abrirChat(destino);return true;}
+async function tratarDestinoNotificacao(d){const destino=normalizarDestinoNotificacao(d);
+ if(!destino)return false;guardarDestinoNotificacao(destino);
+ if(!sbUser){render();return false;} /* depois do login, abrirNovidadeAoEntrar retoma */
+ guardarDestinoNotificacao(null);fecharMenu();
+ if(destino.destino==='chat'){const abriu=await abrirNovidadeChat(destino.conversa);
+  if(!abriu)await abrirChat('todos');return true;}
+ if(destino.destino==='avisos'){ir('avisos');return true;}
+ if(destino.destino==='musica'&&MUSICAS[destino.musica]){abrir(destino.musica,false,'vocal',true);return true;}
+ irInicio();return true;}
+async function abrirNovidadeAoEntrar(){if(!sbUser)return false;
+ if(destinoNotificacaoPendente)return tratarDestinoNotificacao(destinoNotificacaoPendente);
+ return abrirNovidadeChat();}
 function chatLocal(){try{return JSON.parse(localStorage.getItem('louvor-chat-local')||'[]');}catch(e){return[];}}
 async function carregarChat(){let rows=[];
  try{rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__chat_apagar__)&select=*&order=criado_em.asc&limit=400')||[];}catch(e){}
@@ -1848,10 +1901,14 @@ async function carregarChat(){let rows=[];
   .filter(m=>!foiApagada(m)).sort((a,b)=>(a.ts||0)-(b.ts||0));
  return chatMsgs;}
 function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
- return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
+ return (String(m.deId)===String(meuId())&&String(m.paraId)===String(chatConversa))
+  ||(String(m.deId)===String(chatConversa)&&String(m.paraId)===String(meuId()));}
 function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
-async function abrirChat(){if(!sbUser){render();return;}if(!chatAberto){chatConversa='todos';chatMarcadoId=null;chatResposta=null;}chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
- await carregarMembros();await carregarChat();chatNaoLidas=0;atualizarPontinhos();
+async function abrirChat(destino){if(!sbUser){render();return;}
+ const destinoFinal=destino?String(destino):(!chatAberto?'todos':chatConversa);
+ if(destinoFinal!==chatConversa){chatMarcadoId=null;chatResposta=null;}
+ chatConversa=destinoFinal;chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
+ await carregarMembros();await carregarChat();chatNaoLidas=0;limparChatPendentes();atualizarPontinhos();
  desenharChat();desenharChatFab();
  clearInterval(chatTimer);chatTimer=setInterval(async()=>{if(!sbUser)return;await carregarChat();await verificarInbox();
   if(chatAberto&&!chatMinimizado)desenharChatMsgs();},15000);}
@@ -1859,12 +1916,15 @@ function minimizarChat(){chatMinimizado=true;chatDestinoAberto=false;fecharMenuM
 function fecharChat(){chatAberto=false;chatMinimizado=false;chatDestinoAberto=false;chatResposta=null;chatMarcadoId=null;fecharMenuMsgChat();
  $('chatJanela').style.display='none';$('chatFab').innerHTML='';clearInterval(chatTimer);chatTimer=null;atualizarPontinhos();}
 function desenharChatFab(){if(!chatAberto){$('chatFab').innerHTML='';return;}
- $('chatFab').innerHTML=`<button class="chat-fab" onclick="chatMinimizado?abrirChat():minimizarChat()" aria-label="Chat">💬${chatNaoLidas?`<span class="badge">${chatNaoLidas}</span>`:''}</button>
+ $('chatFab').innerHTML=`<button class="chat-fab" onclick="chatMinimizado?abrirChatPendente():minimizarChat()" aria-label="Chat">💬${chatNaoLidas?`<span class="badge">${chatNaoLidas}</span>`:''}</button>
  <button class="chat-fab-fechar" onclick="fecharChat()" aria-label="Fechar chat">✕</button>`;}
 function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  const textoAtual=$('chatTexto')?$('chatTexto').value:'';
  const membros=(membrosCache||[]).filter(m=>m.id!==meuId());
- const destino=membros.find(m=>m.id===chatConversa);
+ const msgDestino=chatConversa!=='todos'?[...chatMsgs].reverse()
+  .find(m=>String(m.deId)===String(chatConversa)||String(m.paraId)===String(chatConversa)):null;
+ const destino=membros.find(m=>String(m.id)===String(chatConversa))
+  ||(msgDestino?{id:chatConversa,nome:msgDestino.deNome||'Integrante',apelido:msgDestino.deApelido||''}:null);
  const marcado=membros.find(m=>m.id===chatMarcadoId)||null;
  if(chatConversa!=='todos'&&!destino)chatConversa='todos';
  if(chatMarcadoId&&(!marcado||chatConversa!=='todos'))chatMarcadoId=null;
@@ -1968,21 +2028,24 @@ function idsAvisados(){try{return JSON.parse(localStorage.getItem('louvor-inbox-
 function marcarAvisado(id){const l=idsAvisados();l.push(id);
  localStorage.setItem('louvor-inbox-vistos',JSON.stringify(l.slice(-300)));}
 /* Chat NAO manda notificacao do navegador/push nem balao: so pontinho vermelho no menu/chat. */
+function msgNaConversaAtual(d){if(!chatAberto||chatMinimizado||!d)return false;
+ if(d.paraId==='todos')return chatConversa==='todos';
+ return d.paraId===meuId()&&String(chatConversa)===String(d.deId);}
 async function verificarInbox(){if(!sbUser)return;
  const vistos=idsAvisados();let mudou=false;const primeiraVez=vistos.length===0;
  try{const rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__compartilhar__)&select=*&order=criado_em.desc&limit=60')||[];
   for(const r of (Array.isArray(rows)?rows:[]).slice().reverse()){
    if(vistos.includes(r.id))continue;
    let d=null;try{d=JSON.parse(r.texto||'{}');}catch(e){}
-   if(primeiraVez||!d||d.deId===meuId()){marcarAvisado(r.id);continue;}
-   if(r.titulo==='__compartilhar__'&&d.paraId===meuId()){
-    marcarAvisado(r.id);mudou=true;
-    if(!(chatAberto&&!chatMinimizado)){chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();}}
-   else if(r.titulo==='__chat__'&&(d.paraId==='todos'||d.paraId===meuId())){
-    marcarAvisado(r.id);mudou=true;
-    if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
-    else{chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();}}
-   else marcarAvisado(r.id);
+   if(primeiraVez||!d||String(d.deId)===String(meuId())){marcarAvisado(r.id);continue;}
+   const praMim=(r.titulo==='__compartilhar__'&&d.paraId===meuId())
+    ||(r.titulo==='__chat__'&&(d.paraId==='todos'||d.paraId===meuId()));
+   if(!praMim){marcarAvisado(r.id);continue;}
+   marcarAvisado(r.id);mudou=true;
+   if(msgNaConversaAtual(d)){await carregarChat();desenharChatMsgs();}
+   else{registrarChatPendente(d);chatNaoLidas++;atualizarPontinhos();
+    if(chatAberto)desenharChatFab();
+    if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}}
   }}catch(e){}
  if(await carregarAvisosDB()&&atual===null&&['inicio','avisos'].includes(aba))render();
  return mudou;}
@@ -1991,7 +2054,9 @@ try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
 aplicarEstacao();render();
 if(sbUser){carregarPerfil().then(()=>{if(sbUser&&atual===null)render();});
-carregarBanco();carregarMembros().then(()=>{if(sbUser&&atual===null)render();});verificarInbox();}
+carregarBanco();carregarMembros().then(()=>{if(sbUser&&atual===null)render();});abrirNovidadeAoEntrar();}
 setInterval(()=>{if(!sbUser)return;verificarInbox();carregarLetrasCompartilhadas(true);},30000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{
+ const d=e.data||{};if(d.tipo==='louvor-notificacao')tratarDestinoNotificacao(d);});
+ navigator.serviceWorker.register('sw.js');}
 </script></body></html>
