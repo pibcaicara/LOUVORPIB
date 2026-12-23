@@ -436,23 +436,35 @@ function ir(a){if(!sbUser){render();return;}if(a!==aba||atual!==null)historico.p
 function irInicio(){if(!sbUser){render();return;}aba='inicio';atual=null;historico=[];fecharMenu();
  localStorage.setItem('louvor-tela','inicio');localStorage.removeItem('louvor-musica');
  render();window.scrollTo(0,0);}
-/* Botão voltar do celular: de qualquer tela interna cai na Home/tela de início.
+/* Botão voltar do celular: volta só uma etapa por vez e não sai do app.
+   Só sai com dois toques seguidos já estando na Home (ou na tela inicial de acesso).
    Uma entrada sentinela no histórico faz o voltar virar popstate em vez de sair do app. */
-let voltarArmado=false;
+let voltarArmado=false,ultimoVoltarHome=0;
 function armarVoltarCelular(){if(voltarArmado)return;try{history.pushState({louvor:'app'},'');voltarArmado=true;}catch(e){}}
+function etapaVoltar(fn){ultimoVoltarHome=0;fn();armarVoltarCelular();}
+function voltarParaSair(){const agora=Date.now();
+ if(agora-ultimoVoltarHome<=2000){ultimoVoltarHome=0;const av=document.getElementById('avisoSair');if(av)av.remove();
+  try{history.back();}catch(e){}return;}
+ ultimoVoltarHome=agora;armarVoltarCelular();
+ let av=document.getElementById('avisoSair');
+ if(!av){av=document.createElement('div');av.id='avisoSair';
+  av.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:500;background:rgba(20,12,45,.94);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 18px;font-weight:700;font-size:14.5px;box-shadow:0 10px 30px rgba(0,0,0,.45);white-space:nowrap;pointer-events:none';
+  document.body.appendChild(av);}
+ av.textContent='Toque voltar de novo para sair';
+ clearTimeout(window._avisoSairTimer);window._avisoSairTimer=setTimeout(()=>{const a=document.getElementById('avisoSair');if(a)a.remove();},2000);}
 window.addEventListener('popstate',()=>{voltarArmado=false;
- if(!sbUser){if(telaAuth!=='inicio'){telaAuth='inicio';render();armarVoltarCelular();return;}try{history.back();}catch(e){}return;}
- if($('storyCamera')){fecharCameraStory();armarVoltarCelular();return;}
- if($('storyViewer')){fecharStory();armarVoltarCelular();return;}
- if(document.getElementById('tutDica')||document.body.classList.contains('tut-on')){fecharTutorial();armarVoltarCelular();return;}
- if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
- if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
- if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
- if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
- if(aba==='lider'&&atual===null&&typeof secaoLider!=='undefined'&&secaoLider){secaoLider=null;escalaEditando=null;render();armarVoltarCelular();return;}
- if(aba!=='inicio'||atual!==null){voltarTela();armarVoltarCelular();return;}
- /* já está na Home: deixa o voltar sair do app de verdade */
- try{history.back();}catch(e){}});
+ if(!sbUser){if(telaAuth!=='inicio'){etapaVoltar(()=>{telaAuth='inicio';render();});return;}voltarParaSair();return;}
+ if($('storyCamera')){etapaVoltar(fecharCameraStory);return;}
+ if($('storyViewer')){etapaVoltar(fecharStory);return;}
+ if(document.getElementById('tutDica')||document.body.classList.contains('tut-on')){etapaVoltar(fecharTutorial);return;}
+ if($('menu').innerHTML){etapaVoltar(fecharMenu);return;}
+ if(typeof pres!=='undefined'&&pres){etapaVoltar(fecharPres);return;}
+ if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){etapaVoltar(minimizarChat);return;}
+ if($('overlayApp')){etapaVoltar(fecharOverlay);return;}
+ if(aba==='lider'&&atual===null&&typeof secaoLider!=='undefined'&&secaoLider){etapaVoltar(()=>{secaoLider=null;escalaEditando=null;render();});return;}
+ if(aba!=='inicio'||atual!==null){etapaVoltar(voltarTela);return;}
+ /* já está na Home: um toque não sai; dois seguidos saem de verdade */
+ voltarParaSair();});
 function voltarTela(){const ant=historico.pop();
  if(ant){aba=ant.aba;atual=ant.atual;if(ant.modo)modoDetalhe=ant.modo;}
  else if(atual!==null){atual=null;}
