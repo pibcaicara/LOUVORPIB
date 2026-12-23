@@ -104,6 +104,23 @@ body.tema-claro .parte-nome{color:#9a6a00}
 .pres-nav button{flex:1;padding:17px;font-size:19px}
 .pres-nav .fechar{flex:none;width:56px;padding:17px 0}
 .pres-conta{text-align:center;color:rgba(255,255,255,.65);font-size:14px;font-weight:700}
+
+.ponto-obs{display:inline-block;width:11px;height:11px;border-radius:50%;background:#ff2b2b;margin-left:7px;vertical-align:middle;cursor:pointer;animation:pisca 1s infinite;box-shadow:0 0 0 0 rgba(255,43,43,.6)}
+@keyframes pisca{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,43,43,.55)}50%{opacity:.15;box-shadow:0 0 0 7px rgba(255,43,43,0)}}
+.visto-azul{color:#1da1f2;font-weight:900;margin-left:5px}
+.nome-sem-cor{color:var(--muted)}
+.nome-visto{color:var(--text);font-weight:700}
+.mini-check{display:flex;gap:11px;align-items:center;cursor:pointer;font-size:17px;color:var(--text);font-weight:700}
+.mini-check input{width:24px;height:24px;margin:0;accent-color:#7c4dff;flex:none}
+.overlay-fixo{position:fixed;inset:0;z-index:300;background:rgba(8,4,28,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay-caixa{max-width:440px;width:100%;background:var(--card-solid);border:1px solid var(--border);border-radius:26px;padding:28px 24px;box-shadow:var(--sombra);text-align:center;animation:sobe .4s both}
+.overlay-caixa .icone{font-size:52px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
+.swatch{width:42px;height:42px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.swatch.on{border-color:#fff;outline:2px solid var(--gold)}
+.tut-pontos{display:flex;gap:7px;justify-content:center;margin:16px 0}
+.tut-pontos i{width:9px;height:9px;border-radius:50%;background:var(--border)}
+.tut-pontos i.on{background:var(--gold)}
 </style></head><body>
 <div class="wrap">
 <header class="top">
@@ -124,6 +141,18 @@ const VAPID_PUB='BBuTW0VghUA3toYM4DWXSTKH17rDr08TlwUmfaCKVkYo5pshGJx9yiQ3dvtnxnu
 let aba=localStorage.getItem('louvor-tela')||'inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null,historico=[];
 let fotoUsuario=localStorage.getItem('louvor-foto')||'';
 let tema=localStorage.getItem('louvor-tema')||'escuro';
+let prefs={notificacoes:true,corBotao:'#7c4dff',fonte:'padrao',corLetra:'',obsEscala:''};
+try{prefs=Object.assign(prefs,JSON.parse(localStorage.getItem('louvor-prefs')||'{}'));}catch(e){}
+const salvarPrefs=()=>{try{localStorage.setItem('louvor-prefs',JSON.stringify(prefs));}catch(e){}};
+let obsPorNome={},vistosPorEscala={};
+try{obsPorNome=JSON.parse(localStorage.getItem('louvor-obs-escala')||'{}');}catch(e){}
+try{vistosPorEscala=JSON.parse(localStorage.getItem('louvor-vistos')||'{}');}catch(e){}
+const FONTES={padrao:"'Segoe UI',system-ui,-apple-system,Roboto,sans-serif",serifa:"Georgia,'Times New Roman',serif",redonda:"'Comic Sans MS','Segoe UI Rounded',system-ui,sans-serif",mono:"'Courier New',monospace"};
+function aplicarPrefs(){const r=document.documentElement.style;
+ const c=prefs.corBotao||'#7c4dff';r.setProperty('--grad','linear-gradient(135deg,'+c+' 0%,'+c+' 55%,#311b92 130%)');
+ r.setProperty('--roxo',c);
+ document.body.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;
+ if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');}
 if(!['inicio','escalas','cifras','vocal','avisos','conta','lider'].includes(aba))aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbUser=null,perfil=null;
@@ -173,10 +202,17 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
   if(Array.isArray(rows))escalasDB=rows.map(x=>({id:x.id,data:(x.data||'').split('-').reverse().join('/'),
    culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
  try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=10');
-  if(Array.isArray(rows))avisosDB=rows.filter(r=>r.titulo!=='__config_tons__');}catch(e){}
+  if(Array.isArray(rows))avisosDB=rows.filter(r=>!String(r.titulo||'').startsWith('__'));}catch(e){}
  try{const cfg=await sbFetch('louvor_avisos?titulo=eq.__config_tons__&select=texto&order=criado_em.desc&limit=1');
   if(Array.isArray(cfg)&&cfg[0]){const db=JSON.parse(cfg[0].texto||'{}');
    tonsEditados=Object.assign({},db,tonsEditados);aplicarTons();}}catch(e){}
+ try{const cfgs=await sbFetch('louvor_avisos?titulo=in.(__obs_escala__,__visto_escala__)&select=titulo,texto&order=criado_em.desc&limit=300');
+  if(Array.isArray(cfgs))cfgs.slice().reverse().forEach(r=>{try{const d=JSON.parse(r.texto||'{}');
+   if(r.titulo==='__obs_escala__'&&d.nome){if(d.obs)obsPorNome[norm(d.nome)]={nome:d.nome,obs:d.obs};else delete obsPorNome[norm(d.nome)];}
+   if(r.titulo==='__visto_escala__'&&d.escala&&d.nome){vistosPorEscala[d.escala]=vistosPorEscala[d.escala]||{};vistosPorEscala[d.escala][norm(d.nome)]=d.nome;}
+  }catch(e){}});
+  localStorage.setItem('louvor-obs-escala',JSON.stringify(obsPorNome));
+  localStorage.setItem('louvor-vistos',JSON.stringify(vistosPorEscala));}catch(e){}
  if(atual===null){if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
   else if(['inicio','escalas','avisos'].includes(aba))render();}}
 async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{method:'POST',
@@ -186,7 +222,7 @@ function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)retu
  return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
 function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
  return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
-function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);}
+function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
 function abrirMenu(){const itens=[['inicio','🏠 Início'],['escalas','📅 Escalas'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
@@ -219,8 +255,7 @@ function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><
  return `<div class="card"><b style="font-size:21px">${saudacao()}, ${esc(primeiroNome())}! 🙏</b><br>
  <span class="sub">${esc(perfil?perfil.funcao||'':'')}${perfil&&perfil.genero?' · '+(perfil.genero==='irma'?'Irmã':'Irmão'):''}</span>
  ${h>=5&&h<12?`<p>${esc(msgManha())}</p>`:''}
- <div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Ativar notificações</button>
- <button class="btn2" onclick="sairConta()">Sair</button></div></div>`;}
+ ${prefs.notificacoes?`<div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Notificações ativadas</button></div>`:''}</div>`;}
 function verInicio(){const e=escalas();const dia=Math.floor(Date.now()/864e5);
  const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
  $('app').innerHTML=`<div class="hero"><div class="kicker">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p></div>`
@@ -234,20 +269,54 @@ function verInicio(){const e=escalas();const dia=Math.floor(Date.now()/864e5);
 function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
  :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
-function verEscalas(){const e=escalas();
- $('app').innerHTML=`<h2>📅 Escalas</h2>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:21px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)}</span>
- ${x.equipe?`<p>${esc(x.equipe).replace(/\n/g,'<br>')}</p>`:''}
+const chaveEscala=x=>x.id?('id-'+x.id):(x.data+'|'+x.culto);
+function htmlNomeEscala(nome,chave){nome=nome.trim();if(!nome)return '';
+ const visto=vistosPorEscala[chave]&&vistosPorEscala[chave][norm(nome)];
+ const obs=obsPorNome[norm(nome)];
+ return `<span class="${visto?'nome-visto':'nome-sem-cor'}">${esc(nome)}</span>${visto?'<span class="visto-azul" title="Visualizou a escala">✓</span>':''}${obs?`<span class="ponto-obs" title="Observação" onclick="event.stopPropagation();mostrarObs('${esc(nome).replace(/'/g,"\\'")}')"></span>`:''}`;}
+function htmlEquipe(equipe,chave){return String(equipe||'').split('\n').filter(l=>l.trim()).map(linha=>{
+ const idx=linha.indexOf(':');
+ if(idx<0)return `<div>${htmlNomeEscala(linha,chave)}</div>`;
+ const funcao=linha.slice(0,idx),nomes=linha.slice(idx+1).split(/[,;]/);
+ return `<div><b>${esc(funcao)}:</b> ${nomes.map(n=>htmlNomeEscala(n,chave)).join(', ')}</div>`;}).join('');}
+function mostrarObs(nome){const o=obsPorNome[norm(nome)];alert('📌 Observação de '+nome+':\n\n'+(o?o.obs:''));}
+async function marcarVisto(x){if(!perfil||!perfil.nome)return;const chave=chaveEscala(x);
+ vistosPorEscala[chave]=vistosPorEscala[chave]||{};
+ if(vistosPorEscala[chave][norm(perfil.nome)])return;
+ vistosPorEscala[chave][norm(perfil.nome)]=perfil.nome;
+ try{localStorage.setItem('louvor-vistos',JSON.stringify(vistosPorEscala));}catch(e){}
+ gravarAviso('__visto_escala__',JSON.stringify({escala:chave,nome:perfil.nome,uid:sbUser?sbUser.id:''}));}
+function verEscalas(){const e=escalas();e.forEach(x=>marcarVisto(x));
+ $('app').innerHTML=`<h2>📅 Escalas</h2><p class="sub">✓ azul = já visualizou a escala · sem cor = ainda não viu · <span class="ponto-obs"></span> toque no pontinho pra ver a observação.</p>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:21px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)}</span>
+ ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
  ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`).join('')
  :'<div class="card">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</div>');}
-function verConta(){if(sbUser){$('app').innerHTML=`<h2>👤 Minha conta</h2>`+cardConta()
+function verConta(){if(sbUser){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a00','#d99a1f','#311b92','#c62828'];
+ const coresLetra=['','#ffffff','#ffdf8e','#b388ff','#8be9fd','#a7f3d0','#221447'];
+ $('app').innerHTML=`<h2>👤 Minha conta</h2>`+cardConta()
  +`<div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
  <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>
- <div class="card"><b>📷 Minha foto</b><p class="sub">Aparece redondinha no menu ☰.</p>
- <label class="btn btn2" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label></div>
- <div class="card"><b>Fundo</b><div class="row">
- <button class="btn2" onclick="tema='escuro';aplicarTema()">🌙 Preto</button>
- <button class="btn2" onclick="tema='claro';aplicarTema()">☀️ Branco</button></div></div>`;return;}
+ <div class="card"><h3>⚙️ Configurações da conta</h3>
+ <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
+ <p class="sub">Já vem ativado. Pra desativar, é só desmarcar a caixinha.</p>
+ <label>Tema</label><div class="row" style="margin:0 0 12px">
+ <button class="btn2" onclick="tema='escuro';aplicarTema();render()">🌙 Escuro</button>
+ <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
+ <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
+ <label>Fonte da letra</label><select onchange="prefs.fonte=this.value;salvarPrefs();aplicarPrefs()">
+ ${[['padrao','Padrão'],['serifa','Elegante (serifa)'],['redonda','Redonda'],['mono','Máquina de escrever']].map(f=>`<option value="${f[0]}" ${prefs.fonte===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
+ <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
+ <label>📷 Minha foto</label><p class="sub">Aparece redondinha no menu ☰.</p>
+ <label class="btn btn2" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label>
+ <label style="display:block;margin-top:16px">📌 Minha observação na escala</label>
+ <textarea id="obsEscala" rows="2" placeholder="Ex.: chego às 18h · canto essa em C · preciso de carona">${esc(prefs.obsEscala||'')}</textarea>
+ <button onclick="salvarObsEscala()">Salvar observação</button>
+ <p class="sub">Aparece no seu nome na escala com um pontinho vermelho piscando. Quem tocar, vê a observação.</p>
+ <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
+ </div>
+ <div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
+ <p class="sub" style="text-align:center">Você fica logado ao fechar e abrir. Só sai clicando aqui.</p></div>`;return;}
  $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
@@ -270,6 +339,42 @@ function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)retur
  alert('Foto salva! 📸');render();};
  im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
  im.src=String(leitor.result);};leitor.readAsDataURL(arq);input.value='';}
+function alternarNotificacoes(ativo){prefs.notificacoes=!!ativo;salvarPrefs();
+ if(ativo)ativarNotificacoes();else alert('Notificações desativadas. Pra voltar, marque a caixinha de novo.');}
+async function salvarObsEscala(){prefs.obsEscala=$('obsEscala').value.trim();salvarPrefs();
+ if(perfil&&perfil.nome){if(prefs.obsEscala)obsPorNome[norm(perfil.nome)]={nome:perfil.nome,obs:prefs.obsEscala};
+  else delete obsPorNome[norm(perfil.nome)];
+  try{localStorage.setItem('louvor-obs-escala',JSON.stringify(obsPorNome));}catch(e){}
+  gravarAviso('__obs_escala__',JSON.stringify({nome:perfil.nome,obs:prefs.obsEscala,uid:sbUser?sbUser.id:''}));}
+ alert(prefs.obsEscala?'Observação salva! Ela aparece no seu nome na escala com o pontinho vermelho. 📌':'Observação apagada.');}
+function fecharOverlay(){const o=$('overlayApp');if(o)o.remove();}
+function mostrarOverlay(html){fecharOverlay();const d=document.createElement('div');
+ d.id='overlayApp';d.className='overlay-fixo';d.innerHTML=`<div class="overlay-caixa">${html}</div>`;
+ document.body.appendChild(d);}
+function pedirNotificacoesCadastro(){prefs.notificacoes=true;salvarPrefs();
+ mostrarOverlay(`<div class="icone">🔔</div><h3>Ativar notificações?</h3>
+ <p>Antes de mais nada, ${esc(primeiroNome())}: ative pra receber aviso de <b>escala nova, música nova</b> e o <b>lembrete abençoador da manhã</b> com seu nome. 🙏</p>
+ <label class="mini-check" style="justify-content:center"><input type="checkbox" checked onchange="prefs.notificacoes=this.checked;salvarPrefs()"> Notificações ativadas</label>
+ <div class="row" style="justify-content:center"><button class="btn-destaque" onclick="confirmarNotificacoesCadastro()">🔔 Ativar agora</button>
+ <button class="btn2" onclick="fecharOverlay();mostrarTutorial()">Agora não</button></div>`);}
+async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativarNotificacoes();
+ fecharOverlay();mostrarTutorial();}
+let tutPasso=0;
+const TUTORIAL=[
+ ['🎶','Bem-vindo ao Louvor!','Aqui fica tudo do ministério: escalas, cifras, letras e avisos, num lugar só.'],
+ ['📅','Escalas','Veja a escala do culto com equipe e músicas. ✓ azul ao lado do nome = a pessoa já visualizou. Pontinho vermelho piscando = tem observação, toque pra ver.'],
+ ['🎸','Cifras e Vocal','Mesma numeração nas duas: o número da cifra é o número da letra. Busque por número, nome ou trecho.'],
+ ['🎤','Letra do seu jeito','Monte a letra em partes (estrofe, refrão, ponte), marque quantas vezes repete e apresente igual ao Holyrics, passando parte por parte.'],
+ ['📝','Anotações e tom','Anote na música o que quiser (ex.: canto essa em C) e veja o tom ao lado de cada música.'],
+ ['👤','Sua conta','Nas configurações você muda tema, cores, fonte, foto e sua observação na escala. Você fica logado; só sai pelo botão Sair.']];
+function mostrarTutorial(){tutPasso=0;desenharTutorial();}
+function desenharTutorial(){const t=TUTORIAL[tutPasso],ultimo=tutPasso===TUTORIAL.length-1;
+ mostrarOverlay(`<div class="icone">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p>
+ <div class="tut-pontos">${TUTORIAL.map((_,i)=>`<i class="${i===tutPasso?'on':''}"></i>`).join('')}</div>
+ <div class="row" style="justify-content:center">
+ ${tutPasso>0?'<button class="btn2" onclick="tutPasso--;desenharTutorial()">⬅ Voltar</button>':''}
+ <button class="btn-destaque" onclick="${ultimo?'fecharOverlay();ir(\'inicio\')':'tutPasso++;desenharTutorial()'}">${ultimo?'Começar 🙏':'Próximo ➜'}</button>
+ ${ultimo?'':'<button class="btn2" onclick="fecharOverlay();ir(\'inicio\')">Pular</button>'}</div>`);}
 async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim(),
  senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value;
  if(!nome||!email){alert('Preencha nome e e-mail.');return;}
@@ -280,7 +385,7 @@ async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cad
   sbToken=d.access_token;sbUser=d.user;perfil={id:sbUser.id,nome,genero,funcao};guardarSessao();
   try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
    body:JSON.stringify(perfil)});}catch(e){}
-  alert('Conta criada! Bem-vindo(a), '+primeiroNome()+' 🙏');ir('inicio');carregarBanco();
+  ir('inicio');carregarBanco();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
  try{const d=await sbAuth('token?grant_type=password',{email,password:senha});
@@ -292,7 +397,7 @@ async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('lo
 function sairConta(){sbToken=null;sbUser=null;perfil=null;
  localStorage.removeItem('louvor-token');localStorage.removeItem('louvor-user');localStorage.removeItem('louvor-perfil');
  ir('inicio');}
-async function ativarNotificacoes(){if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
+async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){alert('Permissão negada. Ative nas configurações do aparelho.');return;}
  let reg=null;try{reg=await navigator.serviceWorker.ready;}catch(e){}
