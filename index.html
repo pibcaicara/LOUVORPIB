@@ -203,6 +203,10 @@ body.tut-on .menu-lateral{background:linear-gradient(180deg,rgba(20,12,48,.92),r
 #tutFundo{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:65;pointer-events:none}
 #tutDica{position:fixed;left:12px;right:12px;margin:0 auto;top:12px;z-index:500;width:auto;max-width:520px;max-height:min(44dvh,360px);overflow-y:auto;background:var(--card-solid);border:2px solid var(--gold);border-radius:24px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 24px rgba(242,193,78,.35);animation:sobe .35s both;text-align:center}
 #tutDica h3{margin:2px 0 4px;font-size:20px}#tutDica p{margin:0 0 8px;font-size:15px;line-height:1.35}#tutDica .tut-pontos{margin:8px 0}
+body.deslogado .botao-menu{display:none}
+.auth-caixa{max-width:440px;margin:18px auto;text-align:center}
+.auth-caixa .card{text-align:left}
+.auth-btn{width:100%;font-size:19px;padding:17px;margin:0 0 12px}
 .bemvindo-logo{width:150px;height:150px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);background:#000;box-shadow:0 20px 44px rgba(0,0,0,.5)}
 </style></head><body>
 <div class="wrap">
@@ -248,7 +252,7 @@ function aplicarPrefs(){const r=document.documentElement.style;
 if(!['inicio','escalas','cifras','vocal','avisos','conta','config','lider'].includes(aba)||aba==='escalas')aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbRefresh=localStorage.getItem('louvor-refresh')||null;
-let sbUser=null,perfil=null;
+let sbUser=null,perfil=null,telaAuth='inicio';
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
 let escalasDB=null,avisosDB=[];
 const $=id=>document.getElementById(id);
@@ -340,9 +344,9 @@ function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)retu
  return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
 function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
  return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
-function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
+function aplicarTema(){document.body.className=(tema==='claro'?'tema-claro':'')+(sbUser?'':' deslogado');localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
-function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['chat','💬 Chat'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
+function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['chat','💬 Chat'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
  <div style="text-align:center;margin-bottom:12px">
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();ir('conta')">${fotoHtml()}</button>
@@ -352,9 +356,9 @@ function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifr
  ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
-function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
+function ir(a){if(!sbUser){render();return;}if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
  localStorage.setItem('louvor-tela',aba);localStorage.removeItem('louvor-musica');render();window.scrollTo(0,0);}
-function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
+function irInicio(){if(!sbUser){render();return;}aba='inicio';atual=null;historico=[];fecharMenu();
  localStorage.setItem('louvor-tela','inicio');localStorage.removeItem('louvor-musica');
  render();window.scrollTo(0,0);}
 /* Botão voltar do celular: de qualquer tela interna cai na Home/tela de início.
@@ -362,6 +366,7 @@ function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
 let voltarArmado=false;
 function armarVoltarCelular(){if(voltarArmado)return;try{history.pushState({louvor:'app'},'');voltarArmado=true;}catch(e){}}
 window.addEventListener('popstate',()=>{voltarArmado=false;
+ if(!sbUser){if(telaAuth!=='inicio'){telaAuth='inicio';render();armarVoltarCelular();return;}try{history.back();}catch(e){}return;}
  if($('storyCamera')){fecharCameraStory();armarVoltarCelular();return;}
  if($('storyViewer')){fecharStory();armarVoltarCelular();return;}
  if(document.getElementById('tutDica')||document.body.classList.contains('tut-on')){fecharTutorial();armarVoltarCelular();return;}
@@ -379,7 +384,29 @@ function voltarTela(){const ant=historico.pop();
  localStorage.setItem('louvor-tela',aba);
  if(atual!==null)localStorage.setItem('louvor-musica',atual);else localStorage.removeItem('louvor-musica');
  render();window.scrollTo(0,0);}
+function irAuth(t){telaAuth=t;armarVoltarCelular();render();window.scrollTo(0,0);}
+function verAuth(){const cab=`<div class="auth-caixa"><img class="bemvindo-logo" src="logo-pib.png" alt="PIB no Caiçara">
+ <h1 style="margin:14px 0 4px">Louvor PIB no Caiçara</h1><p class="sub" style="margin:0 0 20px">Ministério de Louvor 🎶</p>`;
+ if(telaAuth==='entrar'){$('app').innerHTML=cab+`<div class="card"><h2 style="margin-top:0">👤 Entrar</h2>
+  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
+  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
+  <button style="width:100%" class="btn-destaque auth-btn" onclick="fazerLogin()">Entrar</button>
+  <button style="width:100%" class="btn2" onclick="irAuth('inicio')">⬅ Voltar</button></div></div>`;return;}
+ if(telaAuth==='registro'){$('app').innerHTML=cab+`<div class="card"><h2 style="margin-top:0">📝 Registro</h2>
+  <label>Nome</label><input id="cadNome" autocomplete="name">
+  <label>Apelido</label><input id="cadApelido" autocomplete="nickname">
+  <label>E-mail</label><input id="cadEmail" type="email" autocomplete="email">
+  <label>Senha (mínimo 6)</label><input id="cadSenha" type="password" autocomplete="new-password">
+  <label>Você é</label><select id="cadGenero"><option value="irmao">Irmão</option><option value="irma">Irmã</option></select>
+  <label>Função</label><select id="cadFuncao">
+  <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
+  <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
+  <button style="width:100%" class="btn-destaque auth-btn" onclick="fazerCadastro()">Registrar e entrar</button>
+  <button style="width:100%" class="btn2" onclick="irAuth('inicio')">⬅ Voltar</button></div></div>`;return;}
+ $('app').innerHTML=cab+`<button class="btn-destaque auth-btn" onclick="irAuth('entrar')">👤 Entrar</button>
+ <button class="btn2 auth-btn" onclick="irAuth('registro')">📝 Registro</button></div>`;}
 function render(){aplicarTema();
+ if(!sbUser){atual=null;verAuth();return;}
  if(atual!==null){abrir(atual,true);return;}
  ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,config:verConfig,lider:verLider}[aba])();}
 function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><br>
@@ -437,7 +464,7 @@ function atualizarStoriesHome(){const el=$('storiesHome');
   el.replaceWith(tmp.firstChild);const inp=$('storyFoto');
   if(inp)inp.replaceWith(tmp.querySelector('#storyFoto'));}}
 async function carregarStoriesHome(forcar){
- if(storiesCarregando)return;
+ if(!sbUser||storiesCarregando)return;
  if(!forcar&&Date.now()-storiesUltimaBusca<15000)return;
  storiesCarregando=true;storiesUltimaBusca=Date.now();
  try{const rows=await sbFetch('louvor_avisos?titulo=eq.__story__&select=texto,criado_em&order=criado_em.desc&limit=60');
@@ -446,11 +473,16 @@ async function carregarStoriesHome(forcar){
   storiesCache=storiesValidos(lista);}catch(e){}
  if(!membrosCache){try{await carregarMembros();}catch(e){}}
  storiesCarregando=false;atualizarStoriesHome();}
-function tocarMinhaBolinha(){armarVoltarCelular();
- if(!sbUser||!perfil){alert('Faça seu cadastro pra postar story. 🙏');ir('conta');return;}
+async function tocarMinhaBolinha(){armarVoltarCelular();
+ if(!sbUser){render();return;}
+ if(!perfil)await carregarPerfil();
+ if(!perfil){alert('Não consegui carregar seu perfil. Confira a internet e tente de novo. 🙏');return;}
  abrirCameraStory();}
 let storyStream=null,storyFacing='user',storyFotoTirada=null;
-function abrirGaleriaStory(){armarVoltarCelular();fecharCameraStory();const inp=$('storyFoto');if(inp)inp.click();}
+function abrirGaleriaStory(){armarVoltarCelular();fecharCameraStory();
+ let inp=$('storyFoto');
+ if(!inp){inp=document.createElement('input');inp.type='file';inp.id='storyFoto';inp.accept='image/*';inp.style.display='none';inp.onchange=()=>postarStory(inp);document.body.appendChild(inp);}
+ inp.click();}
 async function abrirCameraStory(){armarVoltarCelular();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){abrirGaleriaStory();return;}
  fecharCameraStory();storyFotoTirada=null;
@@ -491,9 +523,9 @@ function tirarFotoStory(){const v=$('storyVideo');
   `<button type="button" class="story-cam-btn" onclick="abrirCameraStory()">↩️ Tirar outra</button>
    <button class="story-cam-btn story-cam-postar" onclick="postarFotoTiradaStory()">✅ Postar story</button>`;}
 async function postarFotoTiradaStory(){if(!storyFotoTirada)return;
- const ok=await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height);
- if(ok)fecharCameraStory();}
-async function publicarStory(fonte,largura,altura){
+ const ok=await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height,false);
+ if(ok){fecharCameraStory();if(sbUser)abrirStory(sbUser.id);}}
+async function publicarStory(fonte,largura,altura,abrirDepois=true){
  /* Foto bem reduzida; se o banco recusar, tenta de novo menor ainda */
  const tentativas=[[540,960,STORY_LIMITE],[420,750,110000],[320,570,75000]];
  let ultimoErro=null;
@@ -510,7 +542,7 @@ async function publicarStory(fonte,largura,altura){
   try{await sbFetch('louvor_avisos',{method:'POST',
     body:JSON.stringify({titulo:'__story__',texto:JSON.stringify(st)})});
    storiesCache=storiesValidos([st].concat(storiesCache));
-   atualizarStoriesHome();abrirStory(st.id);return true;}
+   atualizarStoriesHome();if(abrirDepois)abrirStory(st.id);return true;}
   catch(e){ultimoErro=e;}
  }
  const msg=(ultimoErro&&ultimoErro.message)||'';
@@ -518,7 +550,7 @@ async function publicarStory(fonte,largura,altura){
   alert('Não consegui postar o story: sua sessão expirou. Saia da conta e entre de novo uma vez, depois poste. 🙏');
  else alert('Não consegui postar o story agora'+(msg?' ('+msg+')':'')+'. Confira a internet e tente de novo. A foto já vai bem reduzida. 📷');
  return false;}
-function postarStory(input){armarVoltarCelular();const arq=input.files&&input.files[0];input.value='';if(!arq)return;
+function postarStory(input){if(!sbUser){input.value='';render();return;}armarVoltarCelular();const arq=input.files&&input.files[0];input.value='';if(!arq)return;
  if(!arq.type||!arq.type.startsWith('image/')){alert('Story é só foto. 📷');return;}
  const leitor=new FileReader();
  leitor.onload=()=>{const im=new Image();
@@ -526,9 +558,9 @@ function postarStory(input){armarVoltarCelular();const arq=input.files&&input.fi
   im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
   im.src=String(leitor.result);};
  leitor.readAsDataURL(arq);}
-function abrirStory(id){armarVoltarCelular();storyLista=storiesCache.filter(storyVivo);
- storyIdx=Math.max(0,storyLista.findIndex(st=>st.id===id));
- if(!storyLista.length)return;desenharStory();}
+function abrirStory(id){if(!sbUser){render();return;}armarVoltarCelular();storyLista=storiesCache.filter(storyVivo);
+ storyIdx=storyLista.findIndex(st=>st.id===id);
+ if(storyIdx<0)return;desenharStory();}
 function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)return;
  const vistos=storiesVistos();vistos[st.id]=st.ts;
  try{localStorage.setItem('louvor-stories-vistos',JSON.stringify(vistos));}catch(e){}
@@ -621,20 +653,7 @@ function verConta(){if(sbUser){
  <div class="row"><button onclick="editarPerfil()">✏️ Editar perfil</button></div>
  <div id="formEditarPerfil"></div></div>
  <div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="sairConta()">🚪 Sair do app</button></div>`;return;}
- $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
- <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
- <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
- <button style="width:100%" class="btn-destaque" onclick="fazerLogin()">Entrar</button></div>
- <h2>Criar conta</h2><div class="card">
- <label>Nome</label><input id="cadNome" autocomplete="name">
- <label>Apelido</label><input id="cadApelido" autocomplete="nickname">
- <label>E-mail</label><input id="cadEmail" type="email" autocomplete="email">
- <label>Senha (mínimo 6)</label><input id="cadSenha" type="password" autocomplete="new-password">
- <label>Você é</label><select id="cadGenero"><option value="irmao">Irmão</option><option value="irma">Irmã</option></select>
- <label>Função</label><select id="cadFuncao">
- <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
- <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
- <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
+ telaAuth='inicio';verAuth();}
 
 function editarPerfil(){const f=$('formEditarPerfil');if(!f)return;
  f.innerHTML=`<label>Nome</label><input id="editNome" value="${esc(perfil?perfil.nome:'')}">
@@ -734,7 +753,7 @@ function aplicarEstacao(){const e=estacaoAtual();document.body.dataset.estacao=e
  const el=document.getElementById('logoEnfeite');if(el)el.textContent=e.enfeite;}
 function fecharTutorial(){tutAtivo=false;const d=document.getElementById('tutDica');if(d)d.remove();const f=document.getElementById('tutFundo');if(f)f.remove();document.body.classList.remove('tut-on');
  fecharOverlay();fecharMenu();try{localStorage.setItem('louvor-tutorial-visto','1');if(sbUser)localStorage.setItem('louvor-tutorial-visto-'+sbUser.id,'1');}catch(e){}irInicio();}
-function mostrarTutorial(){tutAtivo=true;tutPasso=0;fecharMenu();desenharTutorial();}
+function mostrarTutorial(){if(!sbUser){render();return;}tutAtivo=true;tutPasso=0;fecharMenu();desenharTutorial();}
 function mostrarTutorialCadastro(){try{if(localStorage.getItem('louvor-tutorial-visto')||(sbUser&&localStorage.getItem('louvor-tutorial-visto-'+sbUser.id)))return;}catch(e){}
  mostrarTutorial();}
 function tutCliqueMenu(opcao){if(!tutAtivo)return false;
@@ -792,14 +811,14 @@ async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cad
   if(!d.access_token){alert('Não deu pra criar a conta: '+((d&&(d.msg||d.message))||'tente de novo'));return;}
   sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
   await gravarPerfilBanco(perfil);
-  ir('inicio');carregarBanco();pedirNotificacoesCadastro();
+  telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
  try{const d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('E-mail ou senha incorretos.');return;}
   sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;guardarSessao();await carregarPerfil();
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
-  guardarSessao();ir('inicio');carregarBanco();
+  guardarSessao();telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();verificarInbox();
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
 async function sairConta(){const token=sbToken;
  if(token){try{await Promise.race([
@@ -807,16 +826,19 @@ async function sairConta(){const token=sbToken;
     headers:{'apikey':SB_KEY,'Authorization':'Bearer '+token}}),
    new Promise(r=>setTimeout(r,2500))]);}catch(e){}}
  /* sai de verdade: sem sessao, sem perfil e sem area do lider */
- sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;
+ sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;telaAuth='inicio';
  membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;
+ storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
  ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto',
   'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos']
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
  try{sessionStorage.removeItem('louvor-lider');}catch(e){}
- fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
- aba='conta';atual=null;historico=[];
- try{localStorage.setItem('louvor-tela','conta');}catch(e){}
+ fecharCameraStory();fecharStory(true);fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
+ tutAtivo=false;const _td=document.getElementById('tutDica');if(_td)_td.remove();
+ const _tf=document.getElementById('tutFundo');if(_tf)_tf.remove();document.body.classList.remove('tut-on');
+ aba='inicio';atual=null;historico=[];
+ try{localStorage.removeItem('louvor-tela');localStorage.removeItem('louvor-musica');}catch(e){}
  render();window.scrollTo(0,0);}
 async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
  const perm=await Notification.requestPermission();
@@ -845,7 +867,7 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i},false,'${tipo}')"><span class="num">${i+1}</span>
  <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${tipo==='vocal'?seloLetra(i):''}</div>
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
-function abrir(i,semHistorico,modo,rolarParaLetra){const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
+function abrir(i,semHistorico,modo,rolarParaLetra){if(!sbUser){render();return;}const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
  $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b></div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${ehCifra?'':`<span id="seloLetraCabeca">${seloLetra(i)}</span>`}
@@ -1295,10 +1317,10 @@ async function carregarChat(){let rows=[];
 function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
  return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
 function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
-async function abrirChat(){chatAberto=true;chatMinimizado=false;
+async function abrirChat(){if(!sbUser){render();return;}chatAberto=true;chatMinimizado=false;
  await carregarMembros();await carregarChat();chatNaoLidas=0;
  desenharChat();desenharChatFab();
- clearInterval(chatTimer);chatTimer=setInterval(async()=>{await carregarChat();await verificarInbox();
+ clearInterval(chatTimer);chatTimer=setInterval(async()=>{if(!sbUser)return;await carregarChat();await verificarInbox();
   if(chatAberto&&!chatMinimizado)desenharChatMsgs();},15000);}
 function minimizarChat(){chatMinimizado=true;$('chatJanela').style.display='none';desenharChatFab();}
 function fecharChat(){chatAberto=false;chatMinimizado=false;chatNaoLidas=0;
@@ -1388,11 +1410,12 @@ async function verificarInbox(){if(!sbUser)return;
    else marcarAvisado(r.id);
   }}catch(e){}
  return mudou;}
-(function(){const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
+(function(){if(!sbUser)return;const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
 try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
 aplicarEstacao();render();
-carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
-carregarBanco();carregarMembros().then(()=>{if(atual===null)render();});verificarInbox();setInterval(()=>{verificarInbox();carregarLetrasCompartilhadas(true);},30000);
+if(sbUser){carregarPerfil().then(()=>{if(sbUser&&['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
+carregarBanco();carregarMembros().then(()=>{if(sbUser&&atual===null)render();});verificarInbox();}
+setInterval(()=>{if(!sbUser)return;verificarInbox();carregarLetrasCompartilhadas(true);},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
