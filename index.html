@@ -118,6 +118,8 @@ body.tema-claro .parte-nome{color:#9a6a00}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 14px}
 .swatch{width:42px;height:42px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .swatch.on{border-color:#fff;outline:2px solid var(--gold)}
+.fontes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 14px}.fonte-op{justify-content:flex-start;text-align:left;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none;padding:13px 14px;font-size:17px}.fonte-op.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,193,78,.28)}
+.previa{border:1.5px dashed var(--gold);border-radius:18px;padding:16px;margin:6px 0 16px;text-align:center;background:var(--card2)}.previa p{margin:10px 0 0;font-size:19px;font-weight:700}
 .tut-pontos{display:flex;gap:7px;justify-content:center;margin:16px 0}
 .tut-pontos i{width:9px;height:9px;border-radius:50%;background:var(--border)}
 .tut-pontos i.on{background:var(--gold)}
@@ -153,18 +155,20 @@ const VAPID_PUB='BBuTW0VghUA3toYM4DWXSTKH17rDr08TlwUmfaCKVkYo5pshGJx9yiQ3dvtnxnu
 let aba=localStorage.getItem('louvor-tela')||'inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null,historico=[];
 let fotoUsuario=localStorage.getItem('louvor-foto')||'';
 let tema=localStorage.getItem('louvor-tema')||'escuro';
-let prefs={notificacoes:true,corBotao:'#7c4dff',fonte:'padrao',corLetra:'',obsEscala:''};
+let prefs={notificacoes:true,corBotao:'#7c4dff',fonte:'padrao',corLetra:'',corFundo:'',obsEscala:''};
 try{prefs=Object.assign(prefs,JSON.parse(localStorage.getItem('louvor-prefs')||'{}'));}catch(e){}
 const salvarPrefs=()=>{try{localStorage.setItem('louvor-prefs',JSON.stringify(prefs));}catch(e){}};
 let obsPorNome={},vistosPorEscala={};
 try{obsPorNome=JSON.parse(localStorage.getItem('louvor-obs-escala')||'{}');}catch(e){}
 try{vistosPorEscala=JSON.parse(localStorage.getItem('louvor-vistos')||'{}');}catch(e){}
-const FONTES={padrao:"'Segoe UI',system-ui,-apple-system,Roboto,sans-serif",serifa:"Georgia,'Times New Roman',serif",redonda:"'Comic Sans MS','Segoe UI Rounded',system-ui,sans-serif",mono:"'Courier New',monospace"};
+const FONTES={padrao:"'Segoe UI',system-ui,-apple-system,Roboto,sans-serif",comic:"'Comic Sans MS','Comic Neue',cursive",arialblack:"'Arial Black',Arial,sans-serif",verdana:"Verdana,Geneva,sans-serif",georgia:"Georgia,'Times New Roman',serif",impact:"Impact,'Arial Narrow Bold',sans-serif",trebuchet:"'Trebuchet MS',Verdana,sans-serif",courier:"'Courier New',Courier,monospace",serifa:"Georgia,'Times New Roman',serif",redonda:"'Comic Sans MS','Segoe UI Rounded',system-ui,sans-serif",mono:"'Courier New',monospace",times:"'Times New Roman',Times,serif",helvetica:"Helvetica,Arial,sans-serif",palatino:"'Palatino Linotype','Book Antiqua',Palatino,serif",garamond:"Garamond,'Times New Roman',serif"};
+const LISTA_FONTES=[['padrao','Padrão'],['comic','Comic Sans'],['arialblack','Arial Black'],['verdana','Verdana'],['georgia','Georgia'],['impact','Impact'],['trebuchet','Trebuchet MS'],['courier','Courier New'],['times','Times New Roman'],['helvetica','Helvetica'],['palatino','Palatino'],['garamond','Garamond']];
 function aplicarPrefs(){const r=document.documentElement.style;
  const c=prefs.corBotao||'#7c4dff';r.setProperty('--grad','linear-gradient(135deg,'+c+' 0%,'+c+' 55%,#311b92 130%)');
  r.setProperty('--roxo',c);
  document.body.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;
- if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');}
+ if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');
+ if(prefs.corFundo){r.setProperty('--bg',prefs.corFundo);r.setProperty('--bg2',prefs.corFundo);document.body.style.background=prefs.corFundo;}else{r.removeProperty('--bg');r.removeProperty('--bg2');document.body.style.background='';}}
 if(!['inicio','escalas','cifras','vocal','avisos','conta','config','lider'].includes(aba)||aba==='escalas')aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbUser=null,perfil=null;
@@ -341,6 +345,7 @@ function verConta(){if(sbUser){
  <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
 function verConfig(){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a00','#d99a1f','#311b92','#c62828'];
  const coresLetra=['','#ffffff','#ffdf8e','#b388ff','#8be9fd','#a7f3d0','#221447'];
+ const coresFundo=['','#0d0a1f','#241055','#0b2a4a','#063b2e','#3b0a2a','#f5f2ff','#ffffff','#fff7e0'];
  $('app').innerHTML=`<h2>⚙️ Configurações do app</h2>
  <div class="card">
  <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
@@ -348,10 +353,12 @@ function verConfig(){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a
  <label>Tema</label><div class="row" style="margin:0 0 12px">
  <button class="btn2" onclick="tema='escuro';aplicarTema();render()">🌙 Escuro</button>
  <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
- <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
- <label>Fonte da letra</label><select onchange="prefs.fonte=this.value;salvarPrefs();aplicarPrefs()">
- ${[['padrao','Padrão'],['serifa','Elegante (serifa)'],['redonda','Redonda'],['mono','Máquina de escrever']].map(f=>`<option value="${f[0]}" ${prefs.fonte===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
- <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}</div>
+ <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${prefs.corBotao||'#7c4dff'}" style="width:52px;height:42px;padding:2px;margin:0" oninput="prefs.corBotao=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
+ <label>Fonte da letra</label><div class="fontes">${LISTA_FONTES.map(f=>`<button class="fonte-op${prefs.fonte===f[0]?' on':''}" style="font-family:${FONTES[f[0]]}" onclick="prefs.fonte='${f[0]}';salvarPrefs();aplicarPrefs();render()">${f[1]}</button>`).join('')}</div>
+ <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${prefs.corLetra||'#ffffff'}" style="width:52px;height:42px;padding:2px;margin:0" oninput="prefs.corLetra=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
+ <label>Cor de fundo</label><div class="swatches">${coresFundo.map(c=>`<button class="swatch${(prefs.corFundo||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#241055 50%,#f5f2ff 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corFundo='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${prefs.corFundo||'#241055'}" style="width:52px;height:42px;padding:2px;margin:0" oninput="prefs.corFundo=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
+ <label>Prévia — veja como fica</label><div class="previa" id="previaConfig" style="background:${prefs.corFundo||'var(--card2)'}"><button id="previaBotao" style="background:${prefs.corBotao||'#7c4dff'}">🎶 Botão de exemplo</button><p id="previaTexto" style="color:${prefs.corLetra||'var(--text)'};font-family:${FONTES[prefs.fonte]||FONTES.padrao}">Louvor PIB no Caiçara 🙏</p></div>
+ <button style="width:100%" onclick="salvarPrefs();aplicarPrefs();alert('Configurações salvas! ✅')">💾 Salvar configurações</button>
  ${sbUser?`<label style="display:block;margin-top:16px">📌 Minha observação na escala</label>
  <textarea id="obsEscala" rows="2" placeholder="Ex.: chego às 18h · canto essa em C · preciso de carona">${esc(prefs.obsEscala||'')}</textarea>
  <button onclick="salvarObsEscala()">Salvar observação</button>
@@ -360,6 +367,7 @@ function verConfig(){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a
  </div>
  ${sbUser?`<div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
  <p class="sub" style="text-align:center">Você fica logado ao fechar e abrir. Só sai clicando aqui.</p></div>`:''}`;}
+function atualizarPrevia(){const b=$('previaBotao'),t=$('previaTexto'),pv=$('previaConfig');if(b)b.style.background=prefs.corBotao;if(t){t.style.color=prefs.corLetra||'';t.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;}if(pv&&prefs.corFundo)pv.style.background=prefs.corFundo;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
  im.onload=()=>{const cv=document.createElement('canvas');const lado=Math.min(im.width,im.height);
