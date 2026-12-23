@@ -207,6 +207,10 @@ body.deslogado .botao-menu{display:none}
 .auth-caixa{max-width:440px;margin:18px auto;text-align:center}
 .auth-caixa .card{text-align:left}
 .auth-btn{width:100%;font-size:19px;padding:17px;margin:0 0 12px}
+.senha-caixa{position:relative}
+.senha-caixa input{padding-right:56px}
+.olhinho{position:absolute;right:6px;top:50%;transform:translateY(-62%);width:44px;height:44px;border:none;background:transparent;font-size:22px;cursor:pointer;padding:0}
+.esqueci{display:block;width:100%;text-align:center;background:none;border:none;color:var(--gold);font-weight:700;font-size:16px;padding:10px;cursor:pointer;font-family:inherit}
 .bemvindo-logo{width:150px;height:150px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);background:#000;box-shadow:0 20px 44px rgba(0,0,0,.5)}
 </style></head><body>
 <div class="wrap">
@@ -389,14 +393,15 @@ function verAuth(){const cab=`<div class="auth-caixa"><img class="bemvindo-logo"
  <h1 style="margin:14px 0 4px">Louvor PIB no Caiçara</h1><p class="sub" style="margin:0 0 20px">Ministério de Louvor 🎶</p>`;
  if(telaAuth==='entrar'){$('app').innerHTML=cab+`<div class="card"><h2 style="margin-top:0">👤 Entrar</h2>
   <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
-  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
+  <label>Senha</label><div class="senha-caixa"><input id="loginSenha" type="password" autocomplete="current-password"><button type="button" class="olhinho" aria-label="Ver senha" onclick="verSenha('loginSenha',this)">👁️</button></div>
   <button style="width:100%" class="btn-destaque auth-btn" onclick="fazerLogin()">Entrar</button>
+  <button type="button" class="esqueci" onclick="esqueciSenha()">Esqueci minha senha</button>
   <button style="width:100%" class="btn2" onclick="irAuth('inicio')">⬅ Voltar</button></div></div>`;return;}
  if(telaAuth==='registro'){$('app').innerHTML=cab+`<div class="card"><h2 style="margin-top:0">📝 Registro</h2>
   <label>Nome</label><input id="cadNome" autocomplete="name">
   <label>Apelido</label><input id="cadApelido" autocomplete="nickname">
   <label>E-mail</label><input id="cadEmail" type="email" autocomplete="email">
-  <label>Senha (mínimo 6)</label><input id="cadSenha" type="password" autocomplete="new-password">
+  <label>Senha (mínimo 6)</label><div class="senha-caixa"><input id="cadSenha" type="password" autocomplete="new-password"><button type="button" class="olhinho" aria-label="Ver senha" onclick="verSenha('cadSenha',this)">👁️</button></div>
   <label>Você é</label><select id="cadGenero"><option value="irmao">Irmão</option><option value="irma">Irmã</option></select>
   <label>Função</label><select id="cadFuncao">
   <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
@@ -802,6 +807,13 @@ function desenharTutorial(){
   document.body.appendChild(dica);
   requestAnimationFrame(posicionarDicaTutorial);
   setTimeout(posicionarDicaTutorial,420);},60);}
+function verSenha(id,btn){const el=$(id);if(!el)return;const mostrar=el.type==='password';el.type=mostrar?'text':'password';btn.textContent=mostrar?'🙈':'👁️';btn.setAttribute('aria-label',mostrar?'Esconder senha':'Ver senha');el.focus();}
+async function esqueciSenha(){const email=($('loginEmail')?$('loginEmail').value:'').trim();
+ if(!email){alert('Escreva seu e-mail acima e toque em Esqueci minha senha.');if($('loginEmail'))$('loginEmail').focus();return;}
+ try{const d=await sbAuth('recover',{email});
+  if(d&&(d.msg||d.message||d.error)){alert('Não deu pra enviar: '+(d.msg||d.message||d.error));return;}
+  alert('Enviamos um link de recuperação para '+email+'. Confira seu e-mail (e a caixa de spam).');
+ }catch(e){alert('Sem conexão pra enviar. Tente com internet.');}}
 async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim(),
  senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value,apelido=($('cadApelido')?$('cadApelido').value:'').trim();
  if(!nome||!email){alert('Preencha nome e e-mail.');return;}
