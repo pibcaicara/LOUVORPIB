@@ -87,7 +87,7 @@ body.tema-claro .menu-item{background:#fff}
 .story-cabeca{display:flex;align-items:center;gap:10px}
 .story-cabeca img,.story-cabeca .story-ini{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;font-size:14px;flex:none}
 .story-fechar{margin-left:auto;background:none;border:none;box-shadow:none;color:#fff;font-size:26px;padding:4px 8px;cursor:pointer}
-.story-lado{position:absolute;top:0;bottom:0;width:38%;background:none;border:none;box-shadow:none;padding:0;cursor:pointer}
+.story-lado{position:absolute;top:0;bottom:0;width:50%;background:none;border:none;box-shadow:none;padding:0;cursor:pointer}
 #storyCamera{position:fixed;inset:0;z-index:410;background:#000;display:flex;justify-content:center}
 .story-cam-palco{position:relative;width:100%;max-width:520px;height:100dvh;background:#000;overflow:hidden}
 .story-cam-palco video,.story-cam-palco>img{width:100%;height:100%;object-fit:cover;display:block}
@@ -409,9 +409,15 @@ function htmlStories(){const vistos=storiesVistos();const meuIdStory=sbUser?sbUs
  const membros=(membrosCache||[]).filter(m=>m.id!==meuIdStory)
   .sort((a,b)=>((storyDe(b.id)?1:0)-(storyDe(a.id)?1:0))||String(a.nome||'').localeCompare(String(b.nome||'')));
  let h='<div class="stories" id="storiesHome">';
- h+=`<button class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel${meuStory?' ativo':''}">`
+ /* bolinha do perfil com + : adicionar story */
+ h+=`<button class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel">`
   +(fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="story-ini">${esc(iniciais())}</span>`)
   +`<span class="story-mais">+</span></span><span class="story-nome">Seu story</span></button>`;
+ /* story publicado: bolinha igual a dos outros membros, clicar abre em retrato */
+ if(meuStory){const visto=vistos[meuIdStory]>=meuStory.ts;
+  h+=`<button class="story-item" onclick="abrirStory('${esc(meuIdStory)}')">
+   <span class="story-anel${visto?'':' ativo'}"><img src="${meuStory.img}" alt=""></span>
+   <span class="story-nome">${esc(nomeExibicao(perfil||meuStory))}</span></button>`;}
  h+=membros.map(m=>{const st=storyDe(m.id);const visto=st&&vistos[m.id]>=st.ts;
   return `<button class="story-item" ${st?`onclick="abrirStory('${esc(m.id)}')"`:'disabled style="opacity:.75"'}>
    <span class="story-anel${st&&!visto?' ativo':''}">${st?`<img src="${st.img}" alt="">`:`<span class="story-ini">${esc(iniciaisNome(m.apelido||m.nome))}</span>`}</span>
