@@ -298,7 +298,10 @@ async function ativarNotificacoes(){if(!('Notification' in window)){alert('Este 
  if(reg&&reg.showNotification)await reg.showNotification('Louvor PIB no Caiçara 🎶',{body:texto,icon:'manifest.json'});
  else new Notification('Louvor PIB no Caiçara 🎶',{body:texto});
  alert(inscrito?'Notificações ativadas e registradas! 🙏':'Notificações ativadas neste aparelho! 🙏');}
+const numeroMusica=i=>i+1; /* número único: mesmo em Cifras e Vocal/Letra */
+const seloNumero=i=>`<span class="num" style="width:64px;height:64px;font-size:26px;flex:none" title="Número da música (mesmo na cifra e na letra)">${numeroMusica(i)}</span>`;
 function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':'🎤 Vocal'}</h2>
+ <p class="sub">Mesma numeração em Cifras e Vocal: o número da cifra é o número da letra. 🎸🎤</p>
  <input id="busca" placeholder="Buscar por número, nome ou trecho…" oninput="filtrar('${tipo}')">
  <div id="lista"></div>`;filtrar(tipo);}
 function filtrar(tipo){const q=norm($('busca').value.trim());
@@ -308,14 +311,14 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
 function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);$('voltar').style.display='block';const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
- $('app').innerHTML=`<div class="card detalhe-cabeca"><span class="num">${i+1}</span><h2>${esc(m.nome)}</h2>
+ $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b> · mesmo número na cifra e na letra</div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}
  ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
  <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  <button class="btn2" onclick="copiar(${i})">📋 Copiar</button>
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
- <div class="card"><h3>Cifra / letra</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui e fica offline.</p>'}
+ <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui e fica offline.</p>'}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
  <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>
  ${htmlLetra(i)}${htmlNotas(i)}`;
@@ -325,22 +328,37 @@ function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,a
 let editandoLetra=null,pres=null;
 const uidLetra=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const chaveLetra=i=>'louvor-letra-'+uidLetra()+'-'+i;
+const LETRAS_DOMINIO_PUBLICO={
+ 'Vencendo Vem Jesus':[
+  {nome:'Primeira estrofe',repete:1,texto:'Já refulge a glória eterna\nDe Jesus, o Rei dos reis;\nBreve os reinos deste mundo\nSeguirão as suas leis!\nOs sinais da sua vinda\nMais se mostram cada vez.\nVencendo vem Jesus!'},
+  {nome:'Refrão',repete:1,texto:'Glória, glória! Aleluia!\nGlória, glória! Aleluia!\nGlória, glória! Aleluia!\nVencendo vem Jesus!'},
+  {nome:'Segunda estrofe',repete:1,texto:'O clarim que chama os crentes\nÀ batalha já soou;\nCristo, à frente do seu povo,\nMultidões já conquistou.\nO inimigo, em retirada,\nSeu furor patenteou.\nVencendo vem Jesus!'},
+  {nome:'Terceira estrofe',repete:1,texto:'Eis que em glória refulgente\nSobre as nuvens descerá,\nE as nações e os reis da Terra\nCom poder governará.\nSim, em paz e santidade\nToda a Terra regerá.\nVencendo vem Jesus!'}],
+ 'Grandioso És Tu':[
+  {nome:'Primeira estrofe',repete:1,texto:'Senhor, meu Deus, quando eu maravilhado\nFico a pensar nas obras de Tuas mãos,\nO céu azul de estrelas pontilhado,\nO Teu poder mostrando a criação.'},
+  {nome:'Refrão',repete:1,texto:'Então minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!\nEntão minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!'},
+  {nome:'Segunda estrofe',repete:1,texto:'Quando a vagar nas matas e florestas,\nO passaredo alegre ouço cantar;\nOlhando os montes, vales e florestas,\nEm tudo vejo o Teu poder sem par.'}]};
+const estruturaPadrao=i=>{const m=MUSICAS[i];
+ if(m&&LETRAS_DOMINIO_PUBLICO[m.nome])return JSON.parse(JSON.stringify(LETRAS_DOMINIO_PUBLICO[m.nome]));
+ return[{nome:'Primeira estrofe',texto:'',repete:1},{nome:'Refrão',texto:'',repete:2},
+  {nome:'Segunda estrofe',texto:'',repete:1},{nome:'Ponte',texto:'',repete:1}];};
 function lerLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveLetra(i))||'null');
   if(d&&Array.isArray(d.partes))return{partes:d.partes,notas:d.notas||''};}catch(e){}
  const antigo=localStorage.getItem('louvor-texto-'+i)||'';
- return{partes:antigo?[{nome:'Letra',texto:antigo,repete:1}]:[],notas:''};}
+ return{partes:antigo?[{nome:'Letra',texto:antigo,repete:1}]:estruturaPadrao(i),notas:''};}
 function gravarLetra(i,d){try{localStorage.setItem(chaveLetra(i),JSON.stringify(d));}catch(e){alert('Aparelho sem espaço pra salvar.');}}
 const TIPOS_PARTE=['Primeira estrofe','Refrão','Segunda estrofe','Terceira estrofe','Pré-refrão','Ponte','Introdução','Final'];
 function htmlLetra(i){const d=lerLetra(i);const tem=d.partes.some(p=>(p.texto||'').trim());
  if(editandoLetra===i)return htmlEditarLetra(i,d);
- return `<div class="card"><h3>🎤 Minha letra</h3>
- ${d.partes.length?d.partes.map(p=>`<div class="parte"><div class="parte-cab"><span class="parte-nome">${esc(p.nome||'Parte')}</span>${(p.repete||1)>1?`<span class="repete">repete x${p.repete}</span>`:''}</div><pre>${esc(p.texto||'')}</pre></div>`).join('')
- :'<p class="sub">Monte a letra do seu jeito: primeira estrofe, refrão, segunda estrofe, ponte… e marque quantas vezes repete. Fica salva neste aparelho, só pra você.</p>'}
+ return `<div class="card"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
+ <p class="sub">Mesmo número da cifra: vocalista e instrumentista pegam a mesma música. Estrutura pronta em partes — cole/edite a letra de cada parte.</p>
+ ${d.partes.map(p=>`<div class="parte"><div class="parte-cab"><span class="parte-nome">${esc(p.nome||'Parte')}</span>${(p.repete||1)>1?`<span class="repete">repete x${p.repete}</span>`:''}</div>${(p.texto||'').trim()?`<pre>${esc(p.texto)}</pre>`:'<p class="sub">— cole a letra desta parte em Editar —</p>'}</div>`).join('')}
  <div class="row">${tem?`<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar letra</button>`:''}
- <button class="${tem?'btn2':''}" onclick="editarLetra(${i})">✏️ ${d.partes.length?'Editar minha letra':'Montar minha letra'}</button></div></div>`;}
+ <button class="${tem?'btn2':''}" onclick="editarLetra(${i})">✏️ Editar minha letra</button>
+ <a class="btn btn2" href="${cifraUrl(MUSICAS[i])}" target="_blank" rel="noopener">🌐 Abrir letra/cifra externa</a></div></div>`;}
 function htmlEditarLetra(i,d){const partes=d.partes.length?d.partes:
  [{nome:'Primeira estrofe',texto:'',repete:1},{nome:'Refrão',texto:'',repete:2},{nome:'Segunda estrofe',texto:'',repete:1}];
- return `<div class="card"><h3>✏️ Editar minha letra</h3>
+ return `<div class="card"><h3>✏️ Editar letra — música nº ${numeroMusica(i)}</h3>
  <datalist id="tiposParte">${TIPOS_PARTE.map(t=>`<option value="${t}">`).join('')}</datalist>
  <div id="partesEdit">${partes.map((p,k)=>htmlParteEdit(i,p,k,partes.length)).join('')}</div>
  <p class="sub" style="margin:14px 0 4px">Adicionar parte:</p>
@@ -403,7 +421,7 @@ function apresentar(i){if(editandoLetra===i)coletarLetra(i);
 function desenharPres(){const el=$('apresentacao');if(!el||!pres)return;
  const m=MUSICAS[pres.i],atualP=pres.seq[pres.pos],prox=pres.seq[pres.pos+1];
  const rotulo=atualP.nome+(atualP.de>1?' · '+atualP.vez+' de '+atualP.de:'');
- el.innerHTML=`<div class="pres-topo"><div class="titulo">🎶 ${esc(m.nome)}${m.tom?' <span class="tom">Tom '+esc(m.tom)+'</span>':''}</div>
+ el.innerHTML=`<div class="pres-topo"><div class="titulo"><span class="num" style="width:52px;height:52px;font-size:22px;vertical-align:middle">${numeroMusica(pres.i)}</span> 🎶 ${esc(m.nome)}${m.tom?' <span class="tom">Tom '+esc(m.tom)+'</span>':''}</div>
  <button class="btn2 mini" onclick="fontePres(-3)">A−</button>
  <button class="btn2 mini" onclick="fontePres(3)">A＋</button></div>
  <div class="pres-barra"><i style="width:${(pres.pos+1)/pres.seq.length*100}%"></i></div>
