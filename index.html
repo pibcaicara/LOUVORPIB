@@ -231,6 +231,7 @@ try{obsPorNome=JSON.parse(localStorage.getItem('louvor-obs-escala')||'{}');}catc
 try{vistosPorEscala=JSON.parse(localStorage.getItem('louvor-vistos')||'{}');}catch(e){}
 const FONTES={padrao:"'Segoe UI',system-ui,-apple-system,Roboto,sans-serif",comic:"'Comic Sans MS','Comic Neue',cursive",arialblack:"'Arial Black',Arial,sans-serif",verdana:"Verdana,Geneva,sans-serif",georgia:"Georgia,'Times New Roman',serif",impact:"Impact,'Arial Narrow Bold',sans-serif",trebuchet:"'Trebuchet MS',Verdana,sans-serif",courier:"'Courier New',Courier,monospace",serifa:"Georgia,'Times New Roman',serif",redonda:"'Comic Sans MS','Segoe UI Rounded',system-ui,sans-serif",mono:"'Courier New',monospace",times:"'Times New Roman',Times,serif",helvetica:"Helvetica,Arial,sans-serif",palatino:"'Palatino Linotype','Book Antiqua',Palatino,serif",garamond:"Garamond,'Times New Roman',serif"};
 const LISTA_FONTES=[['padrao','Padrão'],['comic','Comic Sans'],['arialblack','Arial Black'],['verdana','Verdana'],['georgia','Georgia'],['impact','Impact'],['trebuchet','Trebuchet MS'],['courier','Courier New'],['times','Times New Roman'],['helvetica','Helvetica'],['palatino','Palatino'],['garamond','Garamond']];
+let fontesAbertas=false;
 function aplicarPrefs(){const r=document.documentElement.style;
  const c=prefs.corBotao||'#7c4dff';r.setProperty('--grad',c.startsWith('linear')?c:'linear-gradient(135deg,'+c+' 0%,'+c+' 55%,#311b92 130%)');
  r.setProperty('--roxo',c);
@@ -652,7 +653,9 @@ async function gravarPerfilBanco(p){try{await sbFetch('louvor_perfis',{method:'P
 function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linear-gradient(135deg,#c9a7eb,#8e6cc8)','#e8a2bf','#f2c4ce','#2b2b2b','#5b4a68','#7c4dff','#8a6d3b','#37474f'];
  const coresLetra=['','#ffffff','#111111','#4a5d3a','#c9a7eb','#e8a2bf','#f5f0e6','#221447'];
  const coresFundo=['','#111111','#ffffff','#2e3b28','#e6ddf2','#f7e3ea','#241055','#f5f2ff','#1c1c1e'];
+ const fonteAtual=(LISTA_FONTES.find(f=>f[0]===prefs.fonte)||LISTA_FONTES[0])[1];
  $('app').innerHTML=`<h2>⚙️ Configurações do app</h2>
+ ${sbUser?`<div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45);font-size:18px;padding:16px" onclick="sairConta()">🚪 Sair do app</button></div>`:''}
  <div class="card">
  <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
  <label>Tema</label><div class="row" style="margin:0 0 12px">
@@ -660,7 +663,9 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
  <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
  <label>Prévia — veja como fica</label><div class="previa" id="previaConfig" style="background:${prefs.corFundo||'var(--card2)'}"><button id="previaBotao" style="background:${prefs.corBotao||'#7c4dff'}">🎶 Botão de exemplo</button><p id="previaTexto" style="color:${prefs.corLetra||'var(--text)'};font-family:${FONTES[prefs.fonte]||FONTES.padrao}">Louvor PIB no Caiçara 🙏</p></div>
  <label>Cor dos botões</label><div class="swatches">${cores.map(c=>`<button class="swatch${prefs.corBotao===c?' on':''}" style="background:${c}" aria-label="${c}" onclick="prefs.corBotao='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${(prefs.corBotao||'').startsWith('#')?prefs.corBotao:'#7c4dff'}" style="flex:0 0 auto;width:38px;height:34px;padding:2px;margin:0" oninput="prefs.corBotao=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
- <label>Fonte da letra</label><div class="fontes">${LISTA_FONTES.map(f=>`<button class="fonte-op${prefs.fonte===f[0]?' on':''}" style="font-family:${FONTES[f[0]]}" onclick="prefs.fonte='${f[0]}';salvarPrefs();aplicarPrefs();render()">${f[1]}</button>`).join('')}</div>
+ <label>Fonte da letra</label>
+ <button class="btn2" style="width:100%;justify-content:space-between;margin:0 0 12px" onclick="fontesAbertas=!fontesAbertas;render()"><span style="font-family:${FONTES[prefs.fonte]||FONTES.padrao}">${fonteAtual}</span><span>${fontesAbertas?'▲':'▼'}</span></button>
+ ${fontesAbertas?`<div class="fontes">${LISTA_FONTES.map(f=>`<button class="fonte-op${prefs.fonte===f[0]?' on':''}" style="font-family:${FONTES[f[0]]}" onclick="prefs.fonte='${f[0]}';fontesAbertas=false;salvarPrefs();aplicarPrefs();render()">${f[1]}</button>`).join('')}</div>`:''}
  <label>Cor das letras</label><div class="swatches">${coresLetra.map(c=>`<button class="swatch${(prefs.corLetra||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#fff 50%,#221447 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corLetra='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${prefs.corLetra||'#ffffff'}" style="flex:0 0 auto;width:38px;height:34px;padding:2px;margin:0" oninput="prefs.corLetra=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
  <label>Cor de fundo</label><div class="swatches">${coresFundo.map(c=>`<button class="swatch${(prefs.corFundo||'')===c?' on':''}" style="background:${c||'linear-gradient(135deg,#241055 50%,#f5f2ff 50%)'}" aria-label="${c||'padrão'}" onclick="prefs.corFundo='${c}';salvarPrefs();aplicarPrefs();render()"></button>`).join('')}<input type="color" value="${prefs.corFundo||'#241055'}" style="flex:0 0 auto;width:38px;height:34px;padding:2px;margin:0" oninput="prefs.corFundo=this.value;salvarPrefs();aplicarPrefs();atualizarPrevia()"></div>
  <button style="width:100%" onclick="salvarPrefs();aplicarPrefs();alert('Configurações salvas! ✅')">💾 Salvar configurações</button>
@@ -670,7 +675,7 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
  `:''}
  <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
  </div>
- ${sbUser?`<div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
+ ${sbUser?`<div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45);font-size:18px;padding:16px" onclick="sairConta()">🚪 Sair do app</button>
  </div>`:''}`;}
 function atualizarPrevia(){const b=$('previaBotao'),t=$('previaTexto'),pv=$('previaConfig');if(b)b.style.background=prefs.corBotao;if(t){t.style.color=prefs.corLetra||'';t.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;}if(pv&&prefs.corFundo)pv.style.background=prefs.corFundo;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
