@@ -121,13 +121,25 @@ body.tema-claro .parte-nome{color:#9a6a00}
 .tut-pontos{display:flex;gap:7px;justify-content:center;margin:16px 0}
 .tut-pontos i{width:9px;height:9px;border-radius:50%;background:var(--border)}
 .tut-pontos i.on{background:var(--gold)}
+.lider-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+@media(max-width:560px){.lider-grade{grid-template-columns:1fr}}
+.lider .card{padding:15px;border-radius:18px;margin-bottom:12px}
+.lider h3{font-size:16.5px;margin:0 0 10px}
+.lider label{font-size:13px}
+.lider input,.lider textarea,.lider select{padding:10px 12px;font-size:15px;border-radius:12px;margin:3px 0 9px}
+.lider button,.lider .btn{padding:10px 14px;font-size:15px;border-radius:12px}
+.lider .check{padding:7px 10px;font-size:15px}
+.versao{border:1.5px solid var(--border);border-radius:16px;padding:12px;margin:0 0 10px;background:var(--card2)}
+.versao.on{border-color:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
+#balaoNova{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:400;width:min(94vw,540px);background:linear-gradient(135deg,#1faa59,#127a3e);color:#fff;border-radius:18px;padding:15px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);cursor:pointer;font-weight:800;font-size:16.5px;text-align:center;animation:sobe .4s both}
+#balaoNova small{display:block;font-weight:600;opacity:.92;font-size:14px;margin-top:2px}
 </style></head><body>
 <div class="wrap">
 <header class="top">
 <button class="btn2 botao-menu" onclick="abrirMenu()">☰</button>
 <div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
-<div id="menu"></div>
+<div id="menu"></div><div id="balao"></div>
 <main id="app"></main>
 </div>
 <button id="voltar" class="voltar" aria-label="Voltar" style="display:none" onclick="voltarTela()">⬅</button>
@@ -213,6 +225,13 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
   }catch(e){}});
   localStorage.setItem('louvor-obs-escala',JSON.stringify(obsPorNome));
   localStorage.setItem('louvor-vistos',JSON.stringify(vistosPorEscala));}catch(e){}
+ try{const novas=await sbFetch('louvor_avisos?titulo=eq.__nova_musica__&select=texto,criado_em&order=criado_em.asc&limit=50');
+  if(Array.isArray(novas))novas.forEach(r=>{try{const m=JSON.parse(r.texto||'{}');
+   if(m.nome&&!MUSICAS.some(x=>norm(x.nome)===norm(m.nome)&&norm(x.artista||'')===norm(m.artista||''))){
+    MUSICAS.push(m);const idx=MUSICAS.length-1;
+    const vista=localStorage.getItem('louvor-nova-vista')||'';
+    if(vista!==m.nome+'|'+(m.artista||''))mostrarBalaoNova(idx);
+   }}catch(e){}});}catch(e){}
  if(atual===null){if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
   else if(['inicio','escalas','avisos'].includes(aba))render();}}
 async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{method:'POST',
@@ -582,33 +601,38 @@ async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const
 function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
  <input id="senha" type="password" placeholder="Senha do líder">
  <button style="width:100%" class="btn-destaque" onclick="entrarLider()">Entrar</button></div>`;return;}
- $('app').innerHTML=`<h2>👑 Líder</h2><div class="card"><h3>Nova escala</h3>
+ $('app').innerHTML=`<div class="lider"><h2>👑 Líder</h2>
+ <div class="lider-grade">
+ <div class="card"><h3>📅 Criar nova escala</h3>
  <label>Data</label><input id="escData" type="date">
  <label>Culto</label><input id="escCulto" placeholder="Ex.: Culto de domingo 19h30">
  <label>Equipe por função (uma por linha)</label>
- <textarea id="escEquipe" rows="5" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: "></textarea>
- <label>Músicas da escala</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
- <div id="listaEsc" style="max-height:320px;overflow:auto"></div>
- <button style="width:100%;margin-top:12px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div>
- <div class="card"><h3>🎵 Música nova</h3>
- <label>Nome</label><input id="novaNome">
- <label>Quem canta</label><input id="novaArtista">
- <label>Tom</label><input id="novaTom" placeholder="Ex.: G">
- <label>Link do YouTube</label><input id="novaLink" placeholder="https://youtu.be/…">
- <button style="width:100%" class="btn-destaque" onclick="adicionarMusica()">Adicionar e avisar o grupo</button></div>
- <div class="card"><h3>📣 Aviso pro grupo</h3>
- <label>Título</label><input id="avisoTitulo">
- <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
- <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button></div>
+ <textarea id="escEquipe" rows="4" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: "></textarea>
+ <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div>
+ <div class="card"><h3>🎵 Adicionar nova música</h3>
+ <label>Nome da música</label><input id="novaNome" placeholder="Ex.: Oceanos">
+ <button style="width:100%" onclick="buscarVersoes()">🔎 Buscar versões</button>
+ <div id="versoes" style="margin-top:12px"></div></div>
+ <div class="card"><h3>🎶 Escolher música pra escala</h3>
+ <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
+ <div id="listaEsc" style="max-height:300px;overflow:auto"></div>
+ <p class="sub">Marque aqui e salve em "Criar nova escala".</p></div>
+ </div>
+ <div class="lider-grade">
  <div class="card"><h3>⚙️ Configurações</h3>
  <label>Editar tom das músicas</label><input id="buscaTom" placeholder="Buscar por número ou nome…" oninput="filtrarTons()">
- <div id="listaTons" style="max-height:340px;overflow:auto;margin-top:8px"></div>
- <label style="margin-top:14px;display:block">Alterar senha do líder</label>
+ <div id="listaTons" style="max-height:260px;overflow:auto;margin-top:6px"></div>
+ <label style="margin-top:10px;display:block">Alterar senha do líder</label>
  <input id="novaSenhaLider" type="password" placeholder="Nova senha">
  <input id="confSenhaLider" type="password" placeholder="Confirmar nova senha">
  <button style="width:100%" class="btn-destaque" onclick="alterarSenhaLider()">Salvar nova senha</button>
  <p class="sub">Senha padrão: 1234. A senha alterada vale neste aparelho.</p></div>
- <div class="card"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div>`;
+ <div class="card"><h3>✨ Extras</h3>
+ <label>📣 Aviso pro grupo — título</label><input id="avisoTitulo">
+ <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
+ <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button>
+ <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div>
+ </div></div>`;
  filtrarEscala();filtrarTons();}
 function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();}
  else alert('Senha incorreta.');}
@@ -643,17 +667,51 @@ async function criarEscala(){const musicas=[...document.querySelectorAll('.escMu
   'Data: '+dados.data.split('-').reverse().join('/')+' · Músicas: '+musicas.map(n=>MUSICAS[n].nome).join(', '));
  alert(noBanco?'Escala salva no banco! Todos veem no Início.':'Escala salva neste aparelho (banco ainda não liberado).');
  ir('inicio');carregarBanco();}
-async function adicionarMusica(){const nome=$('novaNome').value.trim();
+let versaoEscolhida=0;
+function buscarVersoes(){const nome=$('novaNome').value.trim();
  if(!nome){alert('Escreva o nome da música.');return;}
- const m={nome,artista:$('novaArtista').value.trim(),tom:$('novaTom').value.trim(),
-  link:$('novaLink').value.trim()||('https://www.youtube.com/results?search_query='+encodeURIComponent(nome)),
-  origem:'Nova'};
- MUSICAS.push(m);
+ const ja=MUSICAS.map((m,i)=>[m,i]).filter(([m])=>norm(m.nome).includes(norm(nome)));
+ const opcoes=[
+  {rot:'▶️ Versão principal',q:nome+' louvor oficial'},
+  {rot:'🎤 Com letra',q:nome+' letra louvor'},
+  {rot:'🎸 Ao vivo / outra versão',q:nome+' ao vivo louvor'}];
+ versaoEscolhida=0;
+ $('versoes').innerHTML=(ja.length?`<p class="sub">⚠️ Já existe na lista: ${ja.map(([m,i])=>'nº '+(i+1)+' '+esc(m.nome)).join(', ')}. Se for outra versão, pode adicionar mesmo assim.</p>`:'')
+ +'<p class="sub">Confira as versões, escolha a certa e dê o OK:</p>'
+ +opcoes.map((o,k)=>`<div class="versao${k===0?' on':''}" id="versao-${k}">
+  <label class="mini-check"><input type="radio" name="versao" ${k===0?'checked':''} onchange="escolherVersao(${k})"> ${o.rot}</label>
+  <div class="video-moldura" style="margin:10px 0"><iframe loading="lazy" src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(o.q)}" allowfullscreen title="Versões no YouTube"></iframe></div>
+  <a class="btn btn2 mini" href="https://www.youtube.com/results?search_query=${encodeURIComponent(o.q)}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`).join('')
+ +`<label>Quem canta</label><input id="novaArtista" placeholder="Ex.: Hillsong em Português">
+ <label>Tom (se souber)</label><input id="novaTom" placeholder="Ex.: D">
+ <label>Link do vídeo escolhido</label><input id="novaLink" placeholder="Cole o link do YouTube da versão certa">
+ <button style="width:100%" class="btn-destaque" onclick="confirmarNovaMusica()">✅ OK — é essa versão, adicionar</button>`;}
+function escolherVersao(k){versaoEscolhida=k;
+ document.querySelectorAll('.versao').forEach((el,i)=>el.classList.toggle('on',i===k));}
+async function confirmarNovaMusica(){const nome=$('novaNome').value.trim();
+ if(!nome){alert('Escreva o nome da música.');return;}
+ const artista=$('novaArtista').value.trim(),tom=$('novaTom').value.trim();
+ let link=$('novaLink').value.trim();
+ if(!link)link='https://www.youtube.com/results?search_query='+encodeURIComponent(nome+' '+artista+' louvor');
+ const m={nome,artista,tom,link,origem:'Nova'};
+ MUSICAS.push(m);const idx=MUSICAS.length-1,numero=idx+1;
  const extras=JSON.parse(localStorage.getItem('louvor-musicas-extras')||'[]');extras.push(m);
  localStorage.setItem('louvor-musicas-extras',JSON.stringify(extras));
- await gravarAviso('🎵 Música nova no repertório: '+nome,
-  (m.artista?m.artista+' · ':'')+(m.tom?'Tom '+m.tom+' · ':'')+'Reserve um tempinho pra ouvir e seja edificado(a) 🙏');
- alert('Música adicionada e aviso gravado pro grupo!');ir('inicio');carregarBanco();}
+ await gravarAviso('__nova_musica__',JSON.stringify(m));
+ await gravarAviso('🎵 Música nova no repertório: nº '+numero+' '+nome,
+  (artista?artista+' · ':'')+(tom?'Tom '+tom+' · ':'')+'Reserve um tempinho pra ouvir e seja edificado(a) 🙏');
+ localStorage.setItem('louvor-nova-vista',nome+'|'+artista);
+ mostrarBalaoNova(idx);
+ if('Notification' in window&&Notification.permission==='granted'&&prefs.notificacoes){
+  try{const reg=await navigator.serviceWorker.ready;
+   reg.showNotification('🎵 Música nova adicionada — canção '+numero,{body:nome+(artista?' — '+artista:'')+'. Toque pra conferir a letra com vídeo 🙏'});}catch(e){}}
+ alert('Música adicionada — canção '+numero+'\n'+nome+(artista?' — '+artista:''));
+ carregarBanco();}
+function mostrarBalaoNova(idx){const m=MUSICAS[idx];if(!m)return;
+ $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();abrir(${idx})">🎵 Nova música adicionada — conferir<small>Canção ${idx+1} · ${esc(m.nome)}${m.artista?' — '+esc(m.artista):''} · toque pra abrir a letra com vídeo</small></div>`;
+ localStorage.setItem('louvor-nova-vista',m.nome+'|'+(m.artista||''));
+ clearTimeout(window._balaoTimer);window._balaoTimer=setTimeout(fecharBalaoNova,7000);}
+function fecharBalaoNova(){$('balao').innerHTML='';clearTimeout(window._balaoTimer);}
 async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
  if(!titulo){alert('Escreva o título do aviso.');return;}
  await gravarAviso(titulo,$('avisoTexto').value.trim());
