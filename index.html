@@ -1165,19 +1165,29 @@ function gravarRegistroLetra(i,d){const atual=lerRegistroLetra(i)||{letra:'',not
 function lerRascunhoLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveRascunhoLetra(i))||'null');
   return d&&typeof d.letra==='string'?d:null;}catch(e){return null;}}
 function limparRascunhoLetra(i){try{localStorage.removeItem(chaveRascunhoLetra(i));}catch(e){}}
+const letraDoAdmin=i=>{const comp=letrasCompartilhadas[i];
+ return comp&&typeof comp.letra==='string'&&comp.letra.trim()?comp:null;};
+/* letra adicionada pelo admin/lider (ou oficial do app): usuario comum
+   nao edita — so ve, apresenta e copia. So o lider altera. */
+const letraTravada=i=>!lider&&!!(letraDoAdmin(i)||letraPadrao(i).trim());
 function lerLetra(i){const reg=lerRegistroLetra(i),notas=reg?reg.notas:'';
  const pessoalTs=reg?Number(reg.atualizadoEm)||0:0;
  const comp=letrasCompartilhadas[i],compTs=comp?Number(comp.ts)||0:0;
- /* A letra mais recente manda: a do lider chega para todos; se a pessoa
-    editar depois, a dela fica so no aparelho dela. */
+ /* Letra do admin/lider manda sempre: usuario comum nao edita nem
+    substitui pela dele (nem uma edicao pessoal antiga a esconde). */
+ if(comp&&typeof comp.letra==='string'&&comp.letra.trim())
+  return{letra:comp.letra,notas,origem:'lider',atualizadoEm:compTs,por:comp.por||''};
  if(comp&&compTs>0&&compTs>=pessoalTs)
   return{letra:comp.letra||'',notas,origem:'lider',atualizadoEm:compTs,por:comp.por||''};
+ if(!lider&&letraPadrao(i).trim())
+  return{letra:letraPadrao(i),notas,origem:'padrao',atualizadoEm:0};
  if(reg&&reg.letra.trim())
   return{letra:reg.letra,notas,origem:'pessoal',atualizadoEm:pessoalTs};
  if(comp)return{letra:comp.letra||'',notas,origem:'lider',atualizadoEm:compTs,por:comp.por||''};
  if(reg&&pessoalTs>0)return{letra:'',notas,origem:'pessoal',atualizadoEm:pessoalTs};
  return{letra:letraPadrao(i),notas,origem:letraPadrao(i)?'padrao':'',atualizadoEm:0};}
-function textoLetraAtual(i){const campo=(atual===i)?$('letraInteira'):null;
+function textoLetraAtual(i){if(letraTravada(i))return lerLetra(i).letra;
+ const campo=(atual===i)?$('letraInteira'):null;
  if(campo&&(campo.value.trim()||campo.dataset.alterada==='1'))return campo.value;
  const r=lerRascunhoLetra(i);return r?r.letra:lerLetra(i).letra;}
 function letrasPendentes(){try{return JSON.parse(localStorage.getItem('louvor-letras-pendentes')||'{}');}catch(e){return{};}}
@@ -1214,12 +1224,16 @@ function atualizarLetraNaTela(){
  if(atual!==null&&modoDetalhe==='vocal'&&$('letraInteira')){
   const campo=$('letraInteira');
   const cab=$('seloLetraCabeca');if(cab)cab.innerHTML=seloLetra(atual);
+  if(letraTravada(atual)){const d=lerLetra(atual);campo.value=d.letra;campo.readOnly=true;
+   campo.dataset.alterada='0';atualizarAcoesLetra(atual,true,statusLetra(atual));return;}
+  campo.readOnly=false;
   if(campo.dataset.alterada==='1'||lerRascunhoLetra(atual))return; /* nao apaga o que ele esta editando */
   const d=lerLetra(atual);campo.value=d.letra;
   atualizarAcoesLetra(atual,!!d.letra.trim(),statusLetra(atual));
  }else if(atual===null&&aba==='vocal'&&$('lista'))filtrar('vocal');
  else if(atual===null&&aba==='inicio')render();}
-function statusLetra(i){const r=lerRascunhoLetra(i);
+function statusLetra(i){if(letraTravada(i))return '🔒 Letra do líder — só ele pode editar ✓';
+ const r=lerRascunhoLetra(i);
  if(r)return 'Letra recebida de '+(r.deNome||'um integrante')+' — confira, edite se precisar e salve.';
  if(lider&&letrasPendentes()[i])return 'Letra salva neste aparelho — publicação para todos pendente.';
  const d=lerLetra(i);
@@ -1236,12 +1250,13 @@ function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').tri
  const slides=[];
  for(let k=0;k<linhas.length;k+=4)slides.push(linhas.slice(k,k+4).join('\n'));
  return slides;}
-function htmlLetra(i){const salvo=lerLetra(i),rasc=lerRascunhoLetra(i);
+function htmlLetra(i){const salvo=lerLetra(i),travada=letraTravada(i);
+ const rasc=travada?null:lerRascunhoLetra(i);
  const texto=rasc?rasc.letra:salvo.letra;
  const linha=`<div class="row"><span class="letra-acoes">${acoesLetra(i,!!texto.trim()&&!rasc)}</span>
  <span class="salvo letra-status">${esc(statusLetra(i))}</span></div>`;
  return `<div class="card letra-card" id="letraCard"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
- <textarea id="letraInteira" rows="18" data-alterada="${rasc?'1':'0'}" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(texto)}</textarea>
+ <textarea id="letraInteira" rows="18" data-alterada="${rasc?'1':'0'}" ${travada?'readonly aria-readonly="true" title="Letra do líder — só ele pode editar"':''} placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(texto)}</textarea>
  ${linha}</div>`;}
 function slugVagalume(t){return norm(t).replace(/\([^)]*\)/g,' ').replace(/\b(feat|ft|part)\b.*$/,'').replace(/&/g,' e ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
 function urlBuscaVagalume(i){return 'https://www.google.com/search?q='+encodeURIComponent('letra '+MUSICAS[i].nome+' '+(MUSICAS[i].artista||''));}
@@ -1249,6 +1264,7 @@ function urlLetraMus(i){const a=slugVagalume(MUSICAS[i].artista||''),m=slugVagal
  return a&&m?`https://www.letras.mus.br/${a}/${m}/`:urlBuscaVagalume(i);}
 function urlLetraVagalume(i){return 'https://www.google.com/search?q='+encodeURIComponent('letra '+MUSICAS[i].nome+' '+(MUSICAS[i].artista||'')+' vagalume');}
 function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra(texto);
+ if(letraTravada(i))return `${slides.length?`<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button> `:''}<button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button> <button class="btn2" onclick="compartilharLetraNoChat(${i})">💬 Compartilhar letra no chat</button>`;
  const compartilhar=texto.trim()?`<button class="btn2" onclick="compartilharLetraNoChat(${i})">💬 Compartilhar letra no chat</button>`:'';
  const descartar=lerRascunhoLetra(i)?`<button class="btn2" onclick="descartarRascunhoLetra(${i})">Descartar recebida</button>`:'';
  if(salva&&slides.length&&!lerRascunhoLetra(i))
@@ -1258,10 +1274,17 @@ function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra
 function atualizarAcoesLetra(i,salva,status){
  document.querySelectorAll('.letra-acoes').forEach(el=>{el.innerHTML=acoesLetra(i,salva);});
  if(status!==undefined)document.querySelectorAll('.letra-status').forEach(el=>{el.textContent=status;});}
-function letraAlterada(i){const campo=$('letraInteira');if(campo)campo.dataset.alterada='1';
+function letraAlterada(i){const campo=$('letraInteira');
+ if(letraTravada(i)){if(campo){campo.value=lerLetra(i).letra;campo.readOnly=true;campo.dataset.alterada='0';}
+  atualizarAcoesLetra(i,true,statusLetra(i));return;}
+ if(campo)campo.dataset.alterada='1';
  atualizarAcoesLetra(i,false,'Alterações ainda não salvas.');}
 function descartarRascunhoLetra(i){limparRascunhoLetra(i);abrir(i,true,'vocal',true);}
-async function salvarLetra(i){const campo=$('letraInteira');if(!campo)return lerLetra(i);
+async function salvarLetra(i){const campo=$('letraInteira');
+ if(letraTravada(i)){alert('🔒 Esta letra foi adicionada pelo líder — só ele pode editar. Você pode apresentar e copiar. 🙏');
+  if(campo){campo.value=lerLetra(i).letra;campo.readOnly=true;campo.dataset.alterada='0';}
+  atualizarAcoesLetra(i,true,statusLetra(i));return lerLetra(i);}
+ if(!campo)return lerLetra(i);
  const letra=campo.value,ts=Date.now();
  gravarRegistroLetra(i,{letra,atualizadoEm:ts});
  limparRascunhoLetra(i);campo.dataset.alterada='0';
@@ -1436,6 +1459,8 @@ function adicionarLetraRepertorio(ts,deId){
  const m=chatMsgs.find(x=>x.ts===ts&&String(x.deId)===String(deId)&&x.tipo==='letra'&&typeof x.letra==='string');
  if(!m)return;const i=indiceMusicaDados(m);
  if(i<0){alert('Não achei essa música no repertório.');return;}
+ if(letraTravada(i)){alert('🔒 Esta música já tem a letra do líder — só ele pode editar. Você pode apresentar e copiar. 🙏');
+  minimizarChat();abrir(i,false,'vocal',true);return;}
  const rasc=lerRascunhoLetra(i);
  if(rasc&&rasc.letra!==m.letra&&!confirm('Já existe uma letra recebida ainda não salva nesta música. Substituir?'))return;
  try{localStorage.setItem(chaveRascunhoLetra(i),JSON.stringify(
