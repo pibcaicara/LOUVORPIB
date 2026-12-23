@@ -154,6 +154,9 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .tut-pontos i.on{background:var(--gold)}
 .lider-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
 @media(max-width:560px){.lider-grade{grid-template-columns:1fr}}
+.lider-botoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lider-botoes button{min-height:84px;padding:16px 10px;border-radius:20px;font-size:16.5px;font-weight:900;line-height:1.35}
+.lider-voltar{margin:0 0 14px}
 .lider .card{padding:15px;border-radius:18px;margin-bottom:12px}
 .lider h3{font-size:16.5px;margin:0 0 10px}
 .lider label{font-size:13px}
@@ -410,7 +413,7 @@ function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 I
  ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
-function ir(a){if(!sbUser){render();return;}if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
+function ir(a){if(!sbUser){render();return;}if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;if(a==='lider'&&typeof secaoLider!=='undefined'){secaoLider=null;escalaEditando=null;}
  localStorage.setItem('louvor-tela',aba);localStorage.removeItem('louvor-musica');render();window.scrollTo(0,0);}
 function irInicio(){if(!sbUser){render();return;}aba='inicio';atual=null;historico=[];fecharMenu();
  localStorage.setItem('louvor-tela','inicio');localStorage.removeItem('louvor-musica');
@@ -428,6 +431,7 @@ window.addEventListener('popstate',()=>{voltarArmado=false;
  if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
  if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
  if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
+ if(aba==='lider'&&atual===null&&typeof secaoLider!=='undefined'&&secaoLider){secaoLider=null;escalaEditando=null;render();armarVoltarCelular();return;}
  if(aba!=='inicio'||atual!==null){voltarTela();armarVoltarCelular();return;}
  /* já está na Home: deixa o voltar sair do app de verdade */
  try{history.back();}catch(e){}});
@@ -801,7 +805,7 @@ const TUTORIAL=[
  ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Em “Falando com: Todos” você toca e escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder. Conversa nova acende só o pontinho vermelho no menu, sem notificação do navegador.'],
  ['conta','👤 Conta','Seus dados do cadastro e sua foto. Em Editar perfil você muda nome, apelido e função — vale na lista de membros, no chat e na escala. Você fica logado.'],
  ['config','⚙️ Configurações','Tema, cores, fonte e notificações ficam aqui — e também o botão para ver este tutorial de novo quando quiser.'],
- ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
+ ['lider','👑 Líder','Área do líder, com senha: toque num botão para abrir só aquela parte — escalas, criar escala, escolher músicas, adicionar música, configurações e trocar senha.']];
 function estacaoAtual(){const h=new Date(),m=h.getMonth()+1,d=h.getDate(),ano=h.getFullYear();
  const domingo=(mes,n)=>{const x=new Date(ano,mes-1,1);return 1+((7-x.getDay())%7)+(n-1)*7;};
  const a=ano%19,b=Math.floor(ano/100),c=ano%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,mm=Math.floor((a+11*hh+22*l)/451),mesP=Math.floor((hh+l-7*mm+114)/31),diaP=((hh+l-7*mm+114)%31)+1;
@@ -1282,6 +1286,7 @@ async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const
  if(x.id){try{await sbFetch('louvor_escalas?id=eq.'+x.id,{method:'DELETE'});}catch(e){alert('Não deu pra excluir no banco.');return;}
   escalasDB.splice(i,1);}
  else{const e=escalasLocais();e.splice(i,1);salvarEscalasLocais(e);}
+ if(secaoLider==='editar-escala'){escalaEditando=null;editEscMusicas=null;secaoLider='editar-escalas';}
  render();}
 async function desenharMembrosEscala(){const el=$('membrosEscala');if(!el)return;
  const ms=await carregarMembros();const el2=$('membrosEscala');if(!el2)return;
@@ -1291,46 +1296,121 @@ function inserirNaEscala(funcao,nome){const t=$('escEquipe');if(!t)return;
  if(i>=0){const resto=linhas[i].slice(linhas[i].indexOf(':')+1).trim();
   if(!norm(resto).includes(norm(nome)))linhas[i]=funcao+': '+(resto?resto+', ':'')+nome;}
  else linhas.push(funcao+': '+nome);
- t.value=linhas.filter(l=>l.trim()).join('\n');}
-function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
+ t.value=linhas.filter(l=>l.trim()).join('\n');salvarRascunhoEscala();}
+let secaoLider=null,escalaEditando=null;
+let rascunhoEscala={data:'',culto:'',equipe:'',musicas:[]};
+function abrirSecaoLider(sec){secaoLider=sec;if(sec!=='editar-escala')escalaEditando=null;armarVoltarCelular();render();window.scrollTo(0,0);}
+function voltarLider(){secaoLider=null;escalaEditando=null;editEscMusicas=null;render();window.scrollTo(0,0);}
+function salvarRascunhoEscala(){if($('escData'))rascunhoEscala.data=$('escData').value;
+ if($('escCulto'))rascunhoEscala.culto=$('escCulto').value;
+ if($('escEquipe'))rascunhoEscala.equipe=$('escEquipe').value;}
+function marcarMusicaEscala(i,el){const set=new Set(rascunhoEscala.musicas);
+ if(el.checked)set.add(i);else set.delete(i);
+ rascunhoEscala.musicas=[...set].sort((a,b)=>a-b);
+ const c=$('contaEsc');if(c)c.textContent=rascunhoEscala.musicas.length+' música(s) escolhida(s)';}
+const dataParaInput=d=>{const p=String(d||'').split('/');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:(d||'');};
+function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
  <input id="senha" type="password" placeholder="Senha do líder">
  <button style="width:100%" class="btn-destaque" onclick="entrarLider()">Entrar</button></div>`;return;}
- $('app').innerHTML=`<div class="lider"><h2>👑 Líder</h2>
- <div class="lider-grade">
- <div class="card"><h3>📅 Criar nova escala</h3>
- <label>Data</label><input id="escData" type="date">
- <label>Culto</label><input id="escCulto" placeholder="Ex.: Culto de domingo 19h30">
- <label>Equipe</label><div id="membrosEscala" class="chat-conversas" style="padding:0 0 8px"></div>
- <textarea id="escEquipe" rows="4" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: "></textarea>
- <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div>
- <div class="card"><h3>🎵 Adicionar nova música</h3>
- <label>Nome da música</label><input id="novaNome" placeholder="Ex.: Oceanos">
- <button style="width:100%" onclick="buscarVersoes()">🔎 Buscar versões</button>
- <div id="versoes" style="margin-top:12px"></div></div>
- <div class="card"><h3>🎶 Escolher música pra escala</h3>
- <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
- <div id="listaEsc" style="max-height:300px;overflow:auto"></div>
-</div>
- </div>
- <div class="lider-grade">
- <div class="card"><h3>⚙️ Configurações</h3>
- <label>Editar tom das músicas</label><input id="buscaTom" placeholder="Buscar por número ou nome…" oninput="filtrarTons()">
- <div id="listaTons" style="max-height:260px;overflow:auto;margin-top:6px"></div>
- <label style="margin-top:10px;display:block">Alterar senha do líder</label>
- <input id="novaSenhaLider" type="password" placeholder="Nova senha">
- <input id="confSenhaLider" type="password" placeholder="Confirmar nova senha">
- <button style="width:100%" class="btn-destaque" onclick="alterarSenhaLider()">Salvar nova senha</button>
- </div>
- <div class="card"><h3>✨ Extras</h3>
+ if(!secaoLider){ /* ao abrir o Lider: so os botoes, lado a lado */
+  const botoes=[
+   ['criar-escala','📅<br>Criar nova escala'],
+   ['nova-musica','🎵<br>Adicionar nova música'],
+   ['escolher-musicas','🎶<br>Escolher música pra escala'],
+   ['ver-escalas','👀<br>Ver escalas'],
+   ['editar-escalas','✏️<br>Excluir / editar escala'],
+   ['config','⚙️<br>Configurações'],
+   ['trocar-senha','🔑<br>Trocar senha'],
+   ['extras','✨<br>Extras']];
+  $('app').innerHTML=`<div class="lider"><h2>👑 Líder</h2>
+  <div class="lider-botoes">${botoes.map(b=>`<button type="button" onclick="abrirSecaoLider('${b[0]}')">${b[1]}</button>`).join('')}</div></div>`;
+  return;}
+ const cab=`<div class="lider"><button type="button" class="btn2 lider-voltar" onclick="voltarLider()">⬅ Voltar</button>`;
+ if(secaoLider==='criar-escala'){
+  $('app').innerHTML=cab+`<div class="card"><h3>📅 Criar nova escala</h3>
+  <label>Data</label><input id="escData" type="date" value="${esc(rascunhoEscala.data)}" oninput="salvarRascunhoEscala()">
+  <label>Culto</label><input id="escCulto" placeholder="Ex.: Culto de domingo 19h30" value="${esc(rascunhoEscala.culto)}" oninput="salvarRascunhoEscala()">
+  <label>Equipe</label><div id="membrosEscala" class="chat-conversas" style="padding:0 0 8px"></div>
+  <textarea id="escEquipe" rows="4" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: " oninput="salvarRascunhoEscala()">${esc(rascunhoEscala.equipe)}</textarea>
+  <p class="sub" id="contaEsc">${rascunhoEscala.musicas.length} música(s) escolhida(s)</p>
+  <div class="row"><button type="button" class="btn2" onclick="salvarRascunhoEscala();abrirSecaoLider('escolher-musicas')">🎶 Escolher música pra escala</button></div>
+  <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div></div>`;
+  desenharMembrosEscala();return;}
+ if(secaoLider==='nova-musica'){
+  $('app').innerHTML=cab+`<div class="card"><h3>🎵 Adicionar nova música</h3>
+  <label>Nome da música</label><input id="novaNome" placeholder="Ex.: Oceanos">
+  <button style="width:100%" onclick="buscarVersoes()">🔎 Buscar versões</button>
+  <div id="versoes" style="margin-top:12px"></div></div></div>`;return;}
+ if(secaoLider==='escolher-musicas'){
+  $('app').innerHTML=cab+`<div class="card"><h3>🎶 Escolher música pra escala</h3>
+  <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
+  <p class="sub" id="contaEsc">${rascunhoEscala.musicas.length} música(s) escolhida(s)</p>
+  <div id="listaEsc" style="max-height:55dvh;overflow:auto"></div>
+  <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="abrirSecaoLider('criar-escala')">📅 Voltar pra criar a escala</button></div></div>`;
+  filtrarEscala();return;}
+ if(secaoLider==='ver-escalas'){ /* quem esta escalado, o louvor e o tom */
+  const e=escalas();e.forEach(x=>marcarVisto(x));
+  $('app').innerHTML=cab+`<h2>📅 Escalas</h2>`+(e.length?e.map((x,i)=>cardEscala(x,i,i===0)).join('')
+   :'<div class="card">Nenhuma escala ainda.</div>')+'</div>';return;}
+ if(secaoLider==='editar-escalas'){
+  const e=escalas();
+  $('app').innerHTML=cab+`<h2>✏️ Excluir / editar escala</h2>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:20px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
+   ${x.equipe?`<div style="margin:10px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
+   ${(x.musicas||[]).map(n=>MUSICAS[n]?`<div class="sub">🎵 ${n+1}. ${esc(MUSICAS[n].nome)} ${MUSICAS[n].tom?'· Tom '+esc(MUSICAS[n].tom):'· Tom —'}</div>`:'').join('')}
+   <div class="row"><button type="button" onclick="abrirEdicaoEscala(${i})">✏️ Editar</button>
+   <button type="button" class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button></div></div>`).join('')
+   :'<div class="card">Nenhuma escala ainda.</div>')+'</div>';return;}
+ if(secaoLider==='editar-escala'&&escalaEditando!==null&&escalas()[escalaEditando]){
+  const x=escalas()[escalaEditando];
+  $('app').innerHTML=cab+`<div class="card"><h3>✏️ Editar escala</h3>
+  <label>Data</label><input id="editEscData" type="date" value="${esc(dataParaInput(x.data))}">
+  <label>Culto</label><input id="editEscCulto" value="${esc(x.culto||'')}">
+  <label>Equipe</label><textarea id="editEscEquipe" rows="4">${esc(x.equipe||'')}</textarea>
+  <label>Músicas</label><input id="buscaEditEsc" placeholder="Buscar música…" oninput="filtrarEdicaoEscala()">
+  <div id="listaEditEsc" style="max-height:45dvh;overflow:auto"></div>
+  <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="salvarEdicaoEscala()">💾 Salvar alterações</button>
+  <div class="row"><button type="button" class="btn2" onclick="excluirEscala(${escalaEditando})">🗑 Excluir esta escala</button></div></div></div>`;
+  filtrarEdicaoEscala();return;}
+ if(secaoLider==='config'){
+  $('app').innerHTML=cab+`<div class="card"><h3>⚙️ Configurações</h3>
+  <label>Editar tom das músicas</label><input id="buscaTom" placeholder="Buscar por número ou nome…" oninput="filtrarTons()">
+  <div id="listaTons" style="max-height:55dvh;overflow:auto;margin-top:6px"></div></div></div>`;
+  filtrarTons();return;}
+ if(secaoLider==='trocar-senha'){
+  $('app').innerHTML=cab+`<div class="card"><h3>🔑 Trocar senha</h3>
+  <label>Alterar senha do líder</label>
+  <input id="novaSenhaLider" type="password" placeholder="Nova senha">
+  <input id="confSenhaLider" type="password" placeholder="Confirmar nova senha">
+  <button style="width:100%" class="btn-destaque" onclick="alterarSenhaLider()">Salvar nova senha</button></div></div>`;return;}
+ /* extras */
+ $('app').innerHTML=cab+`<div class="card"><h3>✨ Extras</h3>
  <label>📣 Aviso pro grupo — título</label><input id="avisoTitulo">
  <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
  <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button>
- <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div>
- </div></div>`;
- filtrarEscala();filtrarTons();desenharMembrosEscala();}
+ <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div></div>`;}
+function abrirEdicaoEscala(i){escalaEditando=i;editEscMusicas=null;abrirSecaoLider('editar-escala');}
+let editEscMusicas=null;
+function filtrarEdicaoEscala(){const el=$('listaEditEsc');if(!el)return;
+ if(editEscMusicas===null)editEscMusicas=new Set((escalas()[escalaEditando]||{}).musicas||[]);
+ const q=norm(($('buscaEditEsc')||{}).value||'');
+ el.innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||norm(m.nome+' '+m.artista).includes(q))
+ .map(([m,i])=>`<label class="check"><input type="checkbox" class="editEscMusica" value="${i}" ${editEscMusicas.has(i)?'checked':''} onchange="marcarMusicaEdicao(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
+function marcarMusicaEdicao(i,el){if(editEscMusicas===null)editEscMusicas=new Set();
+ if(el.checked)editEscMusicas.add(i);else editEscMusicas.delete(i);}
+async function salvarEdicaoEscala(){const i=escalaEditando,x=escalas()[i];if(!x)return;
+ const dados={data:$('editEscData').value,culto:$('editEscCulto').value.trim(),
+  equipe:$('editEscEquipe').value.trim(),musicas:[...(editEscMusicas||new Set(x.musicas||[]))].sort((a,b)=>a-b)};
+ if(!dados.data||!dados.culto){alert('Preencha data e culto.');return;}
+ if(!dados.musicas.length){alert('Escolha pelo menos uma música.');return;}
+ const dataBr=dados.data.split('-').reverse().join('/');
+ if(x.id){try{await sbFetch('louvor_escalas?id=eq.'+x.id,{method:'PATCH',body:JSON.stringify(dados)});}
+  catch(e){alert('Não deu pra salvar no banco.');return;}
+  escalasDB[i]=Object.assign({},x,{data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:dados.musicas});}
+ else{const e=escalasLocais();e[i]={data:dataBr,culto:dados.culto,equipe:dados.equipe,musicas:dados.musicas};salvarEscalasLocais(e);}
+ editEscMusicas=null;alert('Escala atualizada! ✅');abrirSecaoLider('ver-escalas');}
 function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();publicarLetrasPendentes().then(()=>atualizarLetraNaTela());}
  else alert('Senha incorreta.');}
-function sairLider(){lider=false;sessionStorage.removeItem('louvor-lider');render();}
+function sairLider(){lider=false;secaoLider=null;escalaEditando=null;editEscMusicas=null;sessionStorage.removeItem('louvor-lider');render();}
 function filtrarTons(){const el=$('listaTons');if(!el)return;const q=norm(($('buscaTom')||{}).value||'');
  el.innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||String(i+1)===q||norm(m.nome+' '+m.artista).includes(q))
  .map(([m,i])=>`<div class="row" style="align-items:center;margin-bottom:8px"><span class="num">${i+1}</span>
@@ -1346,19 +1426,21 @@ function alterarSenhaLider(){const a=$('novaSenhaLider').value,b=$('confSenhaLid
  if(!a){alert('Escreva a nova senha.');return;}
  if(a!==b){alert('As senhas não conferem.');return;}
  localStorage.setItem('louvor-senha-lider',a);alert('Senha do líder alterada neste aparelho!');}
-function filtrarEscala(){const q=norm($('buscaEsc').value.trim());
- $('listaEsc').innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||norm(m.nome+' '+m.artista).includes(q))
- .map(([m,i])=>`<label class="check"><input type="checkbox" class="escMusica" value="${i}"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span></span></label>`).join('');}
-async function criarEscala(){const musicas=[...document.querySelectorAll('.escMusica:checked')].map(c=>+c.value);
- if(!$('escData').value||!$('escCulto').value.trim()){alert('Preencha data e culto.');return;}
- if(!musicas.length){alert('Escolha pelo menos uma música.');return;}
- const dados={data:$('escData').value,culto:$('escCulto').value.trim(),equipe:$('escEquipe').value.trim(),musicas};
+function filtrarEscala(){const el=$('listaEsc');if(!el)return;const q=norm(($('buscaEsc')||{}).value||'');
+ el.innerHTML=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||norm(m.nome+' '+m.artista).includes(q))
+ .map(([m,i])=>`<label class="check"><input type="checkbox" class="escMusica" value="${i}" ${rascunhoEscala.musicas.includes(i)?'checked':''} onchange="marcarMusicaEscala(${i},this)"> <span><b>${i+1}. ${esc(m.nome)}</b> <span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</span></label>`).join('');}
+async function criarEscala(){salvarRascunhoEscala();
+ const musicas=[...rascunhoEscala.musicas];
+ if(!rascunhoEscala.data||!rascunhoEscala.culto.trim()){alert('Preencha data e culto.');return;}
+ if(!musicas.length){alert('Escolha pelo menos uma música em 🎶 Escolher música pra escala.');abrirSecaoLider('escolher-musicas');return;}
+ const dados={data:rascunhoEscala.data,culto:rascunhoEscala.culto.trim(),equipe:rascunhoEscala.equipe.trim(),musicas};
  let noBanco=false;
  try{await sbFetch('louvor_escalas',{method:'POST',body:JSON.stringify(dados)});noBanco=true;}catch(e){}
  if(!noBanco){const e=escalasLocais();e.unshift({data:dados.data.split('-').reverse().join('/'),
   culto:dados.culto,equipe:dados.equipe,musicas});salvarEscalasLocais(e);}
  await gravarAviso('🎶 Nova escala: '+dados.culto,
   'Data: '+dados.data.split('-').reverse().join('/')+' · Músicas: '+musicas.map(n=>MUSICAS[n].nome).join(', '));
+ rascunhoEscala={data:'',culto:'',equipe:'',musicas:[]};secaoLider=null;
  alert(noBanco?'Escala salva no banco! Todos veem no Início.':'Escala salva neste aparelho (banco ainda não liberado).');
  ir('inicio');carregarBanco();}
 let versaoEscolhida=0;
