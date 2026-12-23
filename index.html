@@ -173,11 +173,34 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .chat-chip{flex:0 0 auto;padding:8px 14px;font-size:15px;border-radius:999px;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none}
 .chat-chip.on{background:var(--grad-ouro);color:#3a2703;border-color:transparent;font-weight:800}
 .chat-msgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:8px}
-.chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff);align-self:flex-start;word-break:break-word;white-space:pre-line;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif}
+.chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff);align-self:flex-start;word-break:break-word;white-space:pre-line;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .chat-msg.minha{align-self:flex-end;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff)}
 .chat-msg small.chat-nome{display:block;font-size:13px;margin-bottom:3px;font-weight:800}
 .chat-msg small.chat-nome .arroba{font-weight:700;opacity:.85}
-.chat-apagar{display:block;margin:7px 0 0 auto;padding:4px 10px;font-size:12.5px;border-radius:99px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.65;box-shadow:none}
+.chat-destino{display:flex;align-items:center;gap:8px;padding:10px 12px 2px}
+.chat-destino span{font-size:14px;opacity:.75;font-weight:700}
+.chat-destino-btn{flex:1;text-align:left;padding:10px 14px;border-radius:14px;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none;font-weight:800}
+.chat-destino-lista{margin:8px 12px 2px;max-height:42%;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1.5px solid var(--border);border-radius:16px;background:var(--card-solid);padding:6px}
+.chat-destino-op{display:flex;width:100%;align-items:center;gap:9px;text-align:left;padding:11px 12px;margin:0;border-radius:12px;background:transparent;color:var(--text);box-shadow:none}
+.chat-destino-op.on{background:rgba(56,189,248,.18);font-weight:900}
+.chat-destino-op small{display:block;opacity:.72;font-weight:600}
+.chat-destino-op .check{margin-left:auto;color:#38bdf8;font-weight:900}
+.chat-destino-pessoa{padding:10px 12px;border-top:1px solid var(--border)}
+.chat-destino-pessoa>b{display:block;margin-bottom:8px}
+.chat-destino-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chat-destino-acoes button{padding:10px 8px;border-radius:12px;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none;font-size:14px;font-weight:800}
+.chat-destino-acoes button.on{background:rgba(56,189,248,.20);border-color:#38bdf8}
+.chat-citada{display:block;margin:0 0 7px;padding:8px 10px;border-left:4px solid #38bdf8;border-radius:10px;background:rgba(56,189,248,.20);white-space:pre-line}
+.chat-citada b{display:block;color:#38bdf8;font-size:13px;margin-bottom:2px}
+.chat-citada span{display:block;opacity:.92;font-size:14px}
+.chat-resposta{margin:0 12px 8px;padding:9px 11px;border-left:4px solid #38bdf8;border-radius:12px;background:rgba(56,189,248,.20);display:flex;gap:8px;align-items:flex-start}
+.chat-resposta div{flex:1;min-width:0}.chat-resposta b{display:block;color:#38bdf8;font-size:13px}
+.chat-resposta span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}
+.chat-resposta button{padding:3px 9px;border-radius:99px;box-shadow:none}
+#chatMenuMsg:empty{display:none}
+.chat-menu-msg{position:absolute;left:14px;right:14px;bottom:82px;z-index:8;padding:8px;border-radius:18px;background:var(--card-solid);border:1.5px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.55)}
+.chat-menu-msg button{display:block;width:100%;text-align:left;padding:13px 14px;margin:0;border-radius:13px;background:transparent;color:var(--text);box-shadow:none;font-weight:800}
+.chat-menu-msg button.perigo{color:#f87171}
 .chat-msg .mencao{color:inherit;font-weight:900;text-decoration:underline}
 .chat-mencoes{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
 .chat-mencoes::-webkit-scrollbar{display:none}
@@ -749,7 +772,7 @@ const TUTORIAL=[
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
  ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
  ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
- ['chat','💬 Chat','Converse com todos ou direto com um integrante. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, e apague a sua mensagem para todos se precisar.'],
+ ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Tocando em Todos você escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder.'],
  ['conta','👤 Conta','Seus dados do cadastro e sua foto. Em Editar perfil você muda nome, apelido e função — vale na lista de membros, no chat e na escala. Você fica logado.'],
  ['config','⚙️ Configurações','Tema, cores, fonte e notificações ficam aqui — e também o botão para ver este tutorial de novo quando quiser.'],
  ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
@@ -852,7 +875,7 @@ async function sairConta(){const token=sbToken;
    new Promise(r=>setTimeout(r,2500))]);}catch(e){}}
  /* sai de verdade: sem sessao, sem perfil e sem area do lider */
  sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;telaAuth='inicio';
- membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;
+ membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;chatResposta=null;chatDestinoAberto=false;chatMarcadoId=null;
  storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
  ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto',
@@ -1157,13 +1180,13 @@ async function enviarMusicaChat(){if(chatMusicaPendente===null)return;const i=ch
  const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,
   texto:letra?'✍️ Letra da música nº '+numeroMusica(i)+' — '+MUSICAS[i].nome+(MUSICAS[i].artista?' — '+MUSICAS[i].artista:'')
    :'\u{1F3B5} '+textoMusica(i),
-  musica:i,mencoes:[],todos:false,lider:!!lider,ts:Date.now()};
+  musica:i,mencoes:(chatConversa==='todos'&&chatMarcadoId)?[chatMarcadoId]:[],todos:false,lider:!!lider,resposta:chatResposta||null,ts:Date.now()};
  if(letra){msg.tipo='letra';msg.letra=letra;msg.nome=MUSICAS[i].nome;msg.artista=MUSICAS[i].artista||'';}
  let noBanco=false;
  try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
   if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(e){}
  if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
- chatMsgs.push(msg);chatMusicaPendente=null;chatLetraPendente=null;desenharChat();
+ chatMsgs.push(msg);chatMusicaPendente=null;chatLetraPendente=null;chatResposta=null;chatMarcadoId=null;desenharChat();desenharChatMsgs(true);
  if(!noBanco)alert('Salvo neste aparelho (banco não respondeu agora).');}
 function adicionarLetraRepertorio(ts,deId){
  const m=chatMsgs.find(x=>x.ts===ts&&String(x.deId)===String(deId)&&x.tipo==='letra'&&typeof x.letra==='string');
@@ -1316,7 +1339,7 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
 /* ===== Chat dos integrantes: grupo aberto + direto, com @menções =====
    Mensagens gravadas em louvor_avisos (titulo __chat__, texto JSON).
    Encaminhamentos em __compartilhar__. Sem tabela nova. */
-let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null;
+let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null,chatResposta=null,chatDestinoAberto=false,chatMarcadoId=null,chatPressTimer=null,chatPressInicio=null;
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
 const meuApelidoChat=()=>((perfil&&perfil.apelido)||'').trim()||meuNomeChat();
@@ -1342,45 +1365,94 @@ async function carregarChat(){let rows=[];
 function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
  return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
 function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
-async function abrirChat(){if(!sbUser){render();return;}chatAberto=true;chatMinimizado=false;
+async function abrirChat(){if(!sbUser){render();return;}chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
  await carregarMembros();await carregarChat();chatNaoLidas=0;
  desenharChat();desenharChatFab();
  clearInterval(chatTimer);chatTimer=setInterval(async()=>{if(!sbUser)return;await carregarChat();await verificarInbox();
   if(chatAberto&&!chatMinimizado)desenharChatMsgs();},15000);}
-function minimizarChat(){chatMinimizado=true;$('chatJanela').style.display='none';desenharChatFab();}
-function fecharChat(){chatAberto=false;chatMinimizado=false;chatNaoLidas=0;
+function minimizarChat(){chatMinimizado=true;chatDestinoAberto=false;fecharMenuMsgChat();$('chatJanela').style.display='none';desenharChatFab();}
+function fecharChat(){chatAberto=false;chatMinimizado=false;chatNaoLidas=0;chatDestinoAberto=false;chatResposta=null;chatMarcadoId=null;fecharMenuMsgChat();
  $('chatJanela').style.display='none';$('chatFab').innerHTML='';clearInterval(chatTimer);chatTimer=null;}
 function desenharChatFab(){if(!chatAberto){$('chatFab').innerHTML='';return;}
  $('chatFab').innerHTML=`<button class="chat-fab" onclick="chatMinimizado?abrirChat():minimizarChat()" aria-label="Chat">💬${chatNaoLidas?`<span class="badge">${chatNaoLidas}</span>`:''}</button>
  <button class="chat-fab-fechar" onclick="fecharChat()" aria-label="Fechar chat">✕</button>`;}
 function desenharChat(){const j=$('chatJanela');j.style.display='flex';
+ const textoAtual=$('chatTexto')?$('chatTexto').value:'';
  const membros=(membrosCache||[]).filter(m=>m.id!==meuId());
+ const destino=membros.find(m=>m.id===chatConversa);
+ const marcado=membros.find(m=>m.id===chatMarcadoId)||null;
+ if(chatConversa!=='todos'&&!destino)chatConversa='todos';
+ if(chatMarcadoId&&(!marcado||chatConversa!=='todos'))chatMarcadoId=null;
  j.innerHTML=`<div class="chat-topo"><b>💬 Chat do Louvor</b>
  <button class="btn2" onclick="minimizarChat()" aria-label="Minimizar">—</button>
  <button class="btn2" onclick="fecharChat()" aria-label="Fechar">✕</button></div>
- <div class="chat-conversas">
- <button class="chat-chip${chatConversa==='todos'?' on':''}" onclick="trocarConversa('todos')">👥 Todos</button>
- ${membros.map(m=>`<button class="chat-chip${chatConversa===m.id?' on':''}" onclick="trocarConversa('${m.id}')">👤 ${esc(rotuloMembro(m))}</button>`).join('')}
- </div>
+ <div class="chat-destino"><span>Para:</span>
+ <button type="button" class="chat-destino-btn" onclick="alternarDestinoChat()">${destino?'👤 '+esc(rotuloMembro(destino))+' · privado':marcado?'👥 Todos · @'+esc(nomeExibicao(marcado).split(' ')[0])+' marcada':'👥 Todos'} ▾</button></div>
+ ${chatDestinoAberto?`<div class="chat-destino-lista">
+  <button type="button" class="chat-destino-op${chatConversa==='todos'&&!marcado?' on':''}" onclick="escolherDestinoChat('todos')"><span>👥</span><span>Todos<small>Sem escolher ninguém: mensagem para todo o grupo</small></span>${chatConversa==='todos'&&!marcado?'<span class="check">✓</span>':''}</button>
+  ${membros.length?membros.map(m=>`<div class="chat-destino-pessoa"><b>👤 ${esc(rotuloMembro(m))}</b><div class="chat-destino-acoes">
+   <button type="button" class="${chatConversa===m.id?'on':''}" onclick="escolherDestinoChat('privado','${m.id}')">🔒 Só pra essa pessoa<small style="display:block;font-weight:600;opacity:.75">Privado, ninguém mais vê</small></button>
+   <button type="button" class="${chatConversa==='todos'&&chatMarcadoId===m.id?'on':''}" onclick="escolherDestinoChat('marcado','${m.id}')">👥 Pra todos marcando<small style="display:block;font-weight:600;opacity:.75">Todos veem e ela é marcada</small></button>
+  </div></div>`).join(''):'<div style="padding:12px;opacity:.75">Nenhum outro usuário cadastrado ainda.</div>'}
+ </div>`:''}
  <div class="chat-msgs" id="chatMsgs"></div>
- <div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
- ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>
+ ${chatConversa==='todos'?`<div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
+ ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>`:''}
  ${chatMusicaPendente!==null?`<div style="margin:0 12px 8px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px solid var(--gold,#d4af37)">
  <b>${chatLetraPendente?'✍️ Letra — ':''}🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
  <span class="sub">${chatLetraPendente?'Quem receber pode adicionar ao repertório':esc(MUSICAS[chatMusicaPendente].artista||'')+(MUSICAS[chatMusicaPendente].tom?' · Tom '+esc(MUSICAS[chatMusicaPendente].tom):'')}</span>
  <div class="row"><button class="btn-destaque" onclick="enviarMusicaChat()">${chatLetraPendente?'Enviar letra':'Enviar música'}</button>
  <button class="btn2" onclick="cancelarMusicaChat()">Cancelar</button></div></div>`:''}
- <div class="chat-enviar"><input id="chatTexto" placeholder="${chatConversa==='todos'?'Mensagem pra todos… use @ pra marcar':'Mensagem direta…'}" onkeydown="if(event.key==='Enter')enviarChat()">
+ ${chatResposta?`<div class="chat-resposta"><div><b>Respondendo a ${esc(chatResposta.deNome||'Integrante')}</b><span>${esc(chatResposta.texto||'')}</span></div><button type="button" class="btn2" onclick="cancelarRespostaChat()" aria-label="Cancelar resposta">✕</button></div>`:''}
+ <div id="chatMenuMsg"></div>
+ <div class="chat-enviar"><input id="chatTexto" placeholder="${destino?'Mensagem privada para '+esc(nomeExibicao(destino))+'…':marcado?'Mensagem pra todos marcando @'+esc(nomeExibicao(marcado).split(' ')[0])+'…':'Mensagem pra todos…'}" onkeydown="if(event.key==='Enter')enviarChat()">
  <button class="btn-destaque" onclick="enviarChat()">Enviar</button></div>`;
+ if(textoAtual&&$('chatTexto'))$('chatTexto').value=textoAtual;
  desenharChatMsgs();}
+function alternarDestinoChat(){chatDestinoAberto=!chatDestinoAberto;fecharMenuMsgChat();desenharChat();}
+function escolherDestinoChat(modo,id){const antes=chatConversa;
+ if(modo==='privado'){chatConversa=id;chatMarcadoId=null;}
+ else if(modo==='marcado'){chatConversa='todos';chatMarcadoId=id;}
+ else{chatConversa='todos';chatMarcadoId=null;}
+ if(antes!==chatConversa)chatResposta=null;
+ chatDestinoAberto=false;fecharMenuMsgChat();desenharChat();
+ const c=$('chatTexto');
+ if(c&&modo==='marcado'){const m=(membrosCache||[]).find(x=>x.id===id);
+  if(m){const marca='@'+nomeExibicao(m).split(' ')[0];
+   if(!c.value.toLowerCase().includes(marca.toLowerCase()))c.value=marca+' '+c.value;}}
+ if(c)c.focus();}
+function trechoMsgChat(m){if(m&&m.texto)return String(m.texto).slice(0,240);
+ if(m&&m.musica!=null&&MUSICAS[m.musica])return '🎵 '+MUSICAS[m.musica].nome;return 'Mensagem';}
+function citacaoChatHtml(m){if(!m||!m.resposta)return '';const r=m.resposta;
+ return `<span class="chat-citada"><b>${esc(r.deNome||'Integrante')}${r.deApelido?' @'+esc(String(r.deApelido).replace(/^@/,'')):''}</b><span>${esc(r.texto||'')}</span></span>`;}
+function acharMsgChat(ts,deId){return chatMsgs.find(x=>String(x.ts)===String(ts)&&String(x.deId)===String(deId));}
+function iniciarPressMsgChat(ev,el){if(ev.button!==undefined&&ev.button!==0)return;
+ if(ev.target&&ev.target.closest&&ev.target.closest('button'))return;
+ cancelarPressMsgChat();chatPressInicio={x:ev.clientX||0,y:ev.clientY||0};
+ chatPressTimer=setTimeout(()=>{chatPressTimer=null;abrirMenuMsgChat(el.dataset.ts,el.dataset.de);},550);}
+function moverPressMsgChat(ev){if(!chatPressTimer||!chatPressInicio)return;
+ if(Math.hypot((ev.clientX||0)-chatPressInicio.x,(ev.clientY||0)-chatPressInicio.y)>12)cancelarPressMsgChat();}
+function cancelarPressMsgChat(){if(chatPressTimer)clearTimeout(chatPressTimer);chatPressTimer=null;chatPressInicio=null;}
+function menuMsgContextoChat(ev,el){ev.preventDefault();cancelarPressMsgChat();abrirMenuMsgChat(el.dataset.ts,el.dataset.de);}
+function abrirMenuMsgChat(ts,deId){const m=acharMsgChat(ts,deId),box=$('chatMenuMsg');if(!m||!box)return;
+ const minha=String(m.deId)===String(meuId());
+ box.innerHTML=`<div class="chat-menu-msg">${minha
+  ?`<button type="button" class="perigo" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`
+  :`<button type="button" onclick="responderMsgChat('${m.ts||0}','${esc(String(m.deId||''))}')">↩️ Responder</button>`}
+ <button type="button" onclick="fecharMenuMsgChat()">Cancelar</button></div>`;}
+function fecharMenuMsgChat(){const box=$('chatMenuMsg');if(box)box.innerHTML='';}
+function responderMsgChat(ts,deId){const m=acharMsgChat(ts,deId);if(!m)return;
+ chatResposta={ts:m.ts||0,deId:m.deId,deNome:m.deNome||'Integrante',deApelido:m.deApelido||'',texto:trechoMsgChat(m)};
+ fecharMenuMsgChat();desenharChat();const c=$('chatTexto');if(c)c.focus();}
+function cancelarRespostaChat(){chatResposta=null;desenharChat();const c=$('chatTexto');if(c)c.focus();}
 function desenharChatMsgs(forcarFim){const el=$('chatMsgs');if(!el)return;
  const estavaNoFim=!el.innerHTML||(el.scrollHeight-el.scrollTop-el.clientHeight<90);
  const topoAntes=el.scrollTop;
  const visiveis=chatMsgs.filter(msgVisivel);
- el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- ${m.deId===meuId()?'':cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
+ el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}" data-ts="${m.ts||0}" data-de="${esc(String(m.deId||''))}" onpointerdown="iniciarPressMsgChat(event,this)" onpointermove="moverPressMsgChat(event)" onpointerup="cancelarPressMsgChat()" onpointercancel="cancelarPressMsgChat()" onpointerleave="cancelarPressMsgChat()" oncontextmenu="menuMsgContextoChat(event,this)">
+ ${m.deId===meuId()?'':cabecaMsgChat(m)}${citacaoChatHtml(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}</div>`).join(''):'';
  el.scrollTop=(forcarFim||estavaNoFim)?el.scrollHeight:topoAntes;}
-async function apagarMensagemChat(ts){const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
+async function apagarMensagemChat(ts){fecharMenuMsgChat();const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
  if(!confirm('Apagar esta mensagem pra todos?'))return;
  let apagou=false;
  if(m._id){try{const r=await sbFetch('louvor_avisos?id=eq.'+m._id,{method:'DELETE'});
@@ -1392,20 +1464,21 @@ async function apagarMensagemChat(ts){const m=chatMsgs.find(x=>x.ts===ts&&x.deId
  localStorage.setItem('louvor-chat-local',JSON.stringify(locais));
  chatMsgs=chatMsgs.filter(x=>x!==m);desenharChatMsgs();
  if(!apagou)alert('Apaguei neste aparelho, mas o banco não respondeu agora.');}
-function trocarConversa(id){chatConversa=id;desenharChat();}
+function trocarConversa(id){escolherDestinoChat(id==='todos'?'todos':'privado',id);}
 function inserirMencao(nome){const c=$('chatTexto');if(!c)return;
  c.value=(c.value?c.value.replace(/\s*$/,' '):'')+'@'+nome+' ';c.focus();}
 async function enviarChat(){const c=$('chatTexto');const texto=(c.value||'').trim();if(!texto)return;
  const membros=membrosCache||[];
  const mencoes=membros.filter(m=>[nomeExibicao(m),(m.nome||'').split(' ')[0]].some(n=>n&&new RegExp('@'+norm(n.split(' ')[0])+'\\b').test(norm(texto)))).map(m=>m.id);
- const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,texto,mencoes,
+ if(chatConversa==='todos'&&chatMarcadoId&&!mencoes.includes(chatMarcadoId))mencoes.push(chatMarcadoId);
+ const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,texto,mencoes,resposta:chatResposta||null,
   todos:/@todos\b/i.test(texto)&&lider,lider:!!lider,ts:Date.now()};
  c.value='';
  let noBanco=false;
  try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
   if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(e){}
  if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
- chatMsgs.push(msg);desenharChatMsgs(true);
+ chatMsgs.push(msg);chatResposta=null;chatMarcadoId=null;desenharChat();desenharChatMsgs(true);
  if(!noBanco)alert('Mensagem salva neste aparelho (banco não respondeu agora).');}
 /* Avisos pra mim: menção no chat, @todos do líder, música encaminhada */
 function idsAvisados(){try{return JSON.parse(localStorage.getItem('louvor-inbox-vistos')||'[]');}catch(e){return[];}}
