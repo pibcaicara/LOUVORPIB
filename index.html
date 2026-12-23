@@ -215,7 +215,10 @@ const seloTom=i=>MUSICAS[i].tom?`<span class="tom">Tom ${esc(MUSICAS[i].tom)}</s
 const escalasLocais=()=>JSON.parse(localStorage.getItem('louvor-escalas')||'[]');
 const salvarEscalasLocais=e=>localStorage.setItem('louvor-escalas',JSON.stringify(e));
 const escalas=()=>escalasDB!==null?escalasDB:escalasLocais();
-const primeiroNome=()=>perfil&&perfil.nome?perfil.nome.split(' ')[0]:'';
+const primeiroNome=()=>perfil&&(perfil.apelido||perfil.nome)?(perfil.apelido||perfil.nome).split(' ')[0]:'';
+const nomeExibicao=m=>m?((m.apelido||'').trim()||(m.nome||'').split(' ')[0]||''):'';
+const rotuloMembro=m=>nomeExibicao(m)+(m&&m.funcao?' · '+m.funcao:'');
+function membroPorNome(nome){const n=norm(nome);return (membrosCache||[]).find(m=>norm(m.nome||'')===n||norm(m.apelido||'')===n||norm((m.nome||'').split(' ')[0])===n)||null;}
 const edificado=()=>perfil&&perfil.genero==='irma'?'edificada':'edificado';
 const MSG_MANHA=[
  'Oi, {nome}! Já ensaiou as músicas da escala? Reserve um tempinho pra ouvir e seja {ed} 🙏',
@@ -241,7 +244,11 @@ function guardarSessao(){if(sbToken)localStorage.setItem('louvor-token',sbToken)
  if(perfil)localStorage.setItem('louvor-perfil',JSON.stringify(perfil));}
 async function carregarPerfil(){if(!sbUser)return;
  try{const rows=await sbFetch('louvor_perfis?id=eq.'+sbUser.id+'&select=*');
-  if(Array.isArray(rows)&&rows[0]){perfil=rows[0];guardarSessao();}}catch(e){}}
+  if(Array.isArray(rows)&&rows[0])perfil=Object.assign({},perfil,rows[0]);}catch(e){}
+ try{const rows=await sbFetch('louvor_avisos?titulo=eq.__perfil__&select=texto&order=criado_em.desc&limit=100');
+  for(const r of (Array.isArray(rows)?rows:[])){try{const d=JSON.parse(r.texto||'{}');
+   if(d.id===sbUser.id){perfil=Object.assign({},perfil,d);break;}}catch(e){}}}catch(e){}
+ if(perfil)guardarSessao();}
 async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?select=*&order=data.desc');
   if(Array.isArray(rows))escalasDB=rows.map(x=>({id:x.id,data:(x.data||'').split('-').reverse().join('/'),
    culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
@@ -313,7 +320,6 @@ function render(){aplicarTema();
  if(atual!==null){abrir(atual,true);return;}
  ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,config:verConfig,lider:verLider}[aba])();}
 function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><br>
- <span class="sub">Faça seu cadastro pra receber os avisos e o lembrete da manhã com seu nome.</span>
  <div class="row"><button onclick="ir('conta')">Entrar / Criar conta</button></div></div>`;
  return ''; /* logado: sem mensagem nem botão grande na conta */}
 function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="border:2px solid var(--gold);box-shadow:0 18px 40px rgba(242,193,78,.28)"':''}><b style="font-size:22px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
@@ -325,7 +331,7 @@ function verInicio(){const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Ma
  $('app').innerHTML=`<div class="hero"><img class="hero-logo" src="logo-pib.png" alt="PIB no Caiçara"><div class="kicker" style="margin-top:10px">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>${estacaoAtual().rotulo?`<span class="estacao">${estacaoAtual().enfeite} ${estacaoAtual().rotulo}</span>`:''}</div>`
  +(e.length?`<p class="secao">📅 Escala do culto</p><p class="sub" style="margin:0 4px 10px">✓ azul = já visualizou · sem cor = ainda não viu · toque no pontinho vermelho pra ver a observação.</p>`+cardEscala(e[0],0,true)
    +(e.length>1?`<p class="secao">📅 Outras escalas</p>`+e.slice(1).map((x,i)=>cardEscala(x,i+1,false)).join(''):'')
-  :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda. O líder monta na área do Líder e ela aparece aqui, na tela inicial. 🙏</span></div>`)
+  :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda.</span></div>`)
  +(avisosDB.length?`<p class="secao">📣 Aviso recente</p><div class="card" onclick="ir('avisos')" style="cursor:pointer"><b>${esc(avisosDB[0].titulo)}</b>${avisosDB[0].texto?`<br><span class="sub">${esc(avisosDB[0].texto)}</span>`:''}</div>`:'')
  +(!sbUser?cardConta():'')
  +`<p class="secao">⭐ Músicas em destaque</p>`
@@ -336,9 +342,11 @@ function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
  :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
 const chaveEscala=x=>x.id?('id-'+x.id):(x.data+'|'+x.culto);
 function htmlNomeEscala(nome,chave){nome=nome.trim();if(!nome)return '';
- const visto=vistosPorEscala[chave]&&vistosPorEscala[chave][norm(nome)];
- const obs=obsPorNome[norm(nome)];
- return `<span class="${visto?'nome-visto':'nome-sem-cor'}">${esc(nome)}</span>${visto?'<span class="visto-azul" title="Visualizou a escala">✓</span>':''}${obs?`<span class="ponto-obs" title="Observação" onclick="event.stopPropagation();mostrarObs('${esc(nome).replace(/'/g,"\\'")}')"></span>`:''}`;}
+ const m=membroPorNome(nome);
+ const exib=m?nomeExibicao(m):nome;
+ const visto=vistosPorEscala[chave]&&(vistosPorEscala[chave][norm(nome)]||(m&&(vistosPorEscala[chave][norm(m.nome||'')]||vistosPorEscala[chave][norm(m.apelido||'')])) );
+ const obs=obsPorNome[norm(nome)]||(m&&(obsPorNome[norm(m.nome||'')]||obsPorNome[norm(m.apelido||'')]));
+ return `<span class="${visto?'nome-visto':'nome-sem-cor'}">${esc(exib)}</span>${visto?'<span class="visto-azul" title="Visualizou a escala">✓</span>':''}${obs?`<span class="ponto-obs" title="Observação" onclick="event.stopPropagation();mostrarObs('${esc(nome).replace(/'/g,"\\'")}')"></span>`:''}`;}
 function htmlEquipe(equipe,chave){return String(equipe||'').split('\n').filter(l=>l.trim()).map(linha=>{
  const idx=linha.indexOf(':');
  if(idx<0)return `<div>${htmlNomeEscala(linha,chave)}</div>`;
@@ -352,14 +360,14 @@ async function marcarVisto(x){if(!perfil||!perfil.nome)return;const chave=chaveE
  try{localStorage.setItem('louvor-vistos',JSON.stringify(vistosPorEscala));}catch(e){}
  gravarAviso('__visto_escala__',JSON.stringify({escala:chave,nome:perfil.nome,uid:sbUser?sbUser.id:''}));}
 function verEscalas(){const e=escalas();e.forEach(x=>marcarVisto(x));
- $('app').innerHTML=`<h2>📅 Escalas</h2><p class="sub">✓ azul = já visualizou a escala · sem cor = ainda não viu · <span class="ponto-obs"></span> toque no pontinho pra ver a observação.</p>`+(e.length?e.map((x,i)=>cardEscala(x,i,i===0)).join('')
- :'<div class="card">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</div>');}
+ $('app').innerHTML=`<h2>📅 Escalas</h2>`+(e.length?e.map((x,i)=>cardEscala(x,i,i===0)).join('')
+ :'<div class="card">Nenhuma escala ainda.</div>');}
 function verConta(){if(sbUser){
  $('app').innerHTML=`<h2>👤 Minha conta</h2>
  <div class="card" style="text-align:center">${fotoHtml()}
  <div style="margin-top:10px"><label class="btn btn2" style="cursor:pointer">📷 ${fotoUsuario?'Trocar foto':'Colocar minha foto'}<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label></div>
 </div>
- <div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
+ <div class="card"><b>${esc(perfil?perfil.nome:'')}</b>${perfil&&perfil.apelido?` <span class="sub">(${esc(perfil.apelido)})</span>`:''}<br><span class="sub">${esc(sbUser.email||'')}</span><br>
  <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span>
  <div class="row"><button onclick="editarPerfil()">✏️ Editar perfil</button></div>
  <div id="formEditarPerfil"></div></div>`;return;}
@@ -368,33 +376,37 @@ function verConta(){if(sbUser){
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
  <button style="width:100%" class="btn-destaque" onclick="fazerLogin()">Entrar</button></div>
  <h2>Criar conta</h2><div class="card">
- <label>Seu nome</label><input id="cadNome" autocomplete="name">
+ <label>Nome</label><input id="cadNome" autocomplete="name">
+ <label>Apelido</label><input id="cadApelido" autocomplete="nickname">
  <label>E-mail</label><input id="cadEmail" type="email" autocomplete="email">
  <label>Senha (mínimo 6)</label><input id="cadSenha" type="password" autocomplete="new-password">
  <label>Você é</label><select id="cadGenero"><option value="irmao">Irmão</option><option value="irma">Irmã</option></select>
- <label>Sua função no louvor</label><select id="cadFuncao">
+ <label>Função</label><select id="cadFuncao">
  <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
  <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
  <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
 
 function editarPerfil(){const f=$('formEditarPerfil');if(!f)return;
- f.innerHTML=`<label>Seu nome</label><input id="editNome" value="${esc(perfil?perfil.nome:'')}">
+ f.innerHTML=`<label>Nome</label><input id="editNome" value="${esc(perfil?perfil.nome:'')}">
+ <label>Apelido</label><input id="editApelido" value="${esc(perfil?perfil.apelido||'':'')}">
  <label>Você é</label><select id="editGenero"><option value="irmao" ${perfil&&perfil.genero!=='irma'?'selected':''}>Irmão</option><option value="irma" ${perfil&&perfil.genero==='irma'?'selected':''}>Irmã</option></select>
- <label>Sua função no louvor</label><select id="editFuncao">${['Vocal','Violão','Guitarra','Teclado','Baixo','Bateria','Regência','Som/Mídia','Outra'].map(x=>`<option ${perfil&&perfil.funcao===x?'selected':''}>${x}</option>`).join('')}</select>
+ <label>Função</label><select id="editFuncao">${['Vocal','Violão','Guitarra','Teclado','Baixo','Bateria','Regência','Som/Mídia','Outra'].map(x=>`<option ${perfil&&perfil.funcao===x?'selected':''}>${x}</option>`).join('')}</select>
  <label>Foto</label><label class="btn btn2" style="cursor:pointer">📷 ${fotoUsuario?'Trocar foto':'Colocar minha foto'}<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label>
  <div class="row"><button class="btn-destaque" onclick="salvarPerfil()">💾 Salvar perfil</button><button class="btn2" onclick="$('formEditarPerfil').innerHTML=''">Cancelar</button></div>`;}
 async function salvarPerfil(){const nome=$('editNome').value.trim();if(!nome){alert('Coloque seu nome.');return;}
- perfil=Object.assign({},perfil,{id:sbUser?sbUser.id:(perfil&&perfil.id),nome,genero:$('editGenero').value,funcao:$('editFuncao').value});
+ perfil=Object.assign({},perfil,{id:sbUser?sbUser.id:(perfil&&perfil.id),nome,apelido:$('editApelido').value.trim(),genero:$('editGenero').value,funcao:$('editFuncao').value});
  guardarSessao();
- try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(perfil)});}catch(e){}
+ membrosCache=null;await gravarPerfilBanco(perfil);
  alert('Perfil salvo! ✅');render();}
+async function gravarPerfilBanco(p){try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(p)});}
+ catch(e){try{const q=Object.assign({},p);delete q.apelido;await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(q)});}catch(e2){}}
+ try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__perfil__',texto:JSON.stringify({id:p.id,nome:p.nome,apelido:p.apelido||'',genero:p.genero,funcao:p.funcao})})});}catch(e){}}
 function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linear-gradient(135deg,#c9a7eb,#8e6cc8)','#e8a2bf','#f2c4ce','#2b2b2b','#5b4a68','#7c4dff','#8a6d3b','#37474f'];
  const coresLetra=['','#ffffff','#111111','#4a5d3a','#c9a7eb','#e8a2bf','#f5f0e6','#221447'];
  const coresFundo=['','#111111','#ffffff','#2e3b28','#e6ddf2','#f7e3ea','#241055','#f5f2ff','#1c1c1e'];
  $('app').innerHTML=`<h2>⚙️ Configurações do app</h2>
  <div class="card">
  <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
- <p class="sub">Já vem ativado. Pra desativar, é só desmarcar a caixinha.</p>
  <label>Tema</label><div class="row" style="margin:0 0 12px">
  <button class="btn2" onclick="tema='escuro';aplicarTema();render()">🌙 Escuro</button>
  <button class="btn2" onclick="tema='claro';aplicarTema();render()">☀️ Claro</button></div>
@@ -407,11 +419,11 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
  ${sbUser?`<label style="display:block;margin-top:16px">📌 Minha observação na escala</label>
  <textarea id="obsEscala" rows="2" placeholder="Ex.: chego às 18h · canto essa em C · preciso de carona">${esc(prefs.obsEscala||'')}</textarea>
  <button onclick="salvarObsEscala()">Salvar observação</button>
- <p class="sub">Aparece no seu nome na escala com um pontinho vermelho piscando. Quem tocar, vê a observação.</p>`:''}
+ `:''}
  <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
  </div>
  ${sbUser?`<div class="card"><button class="btn2" style="width:100%" onclick="sairConta()">🚪 Sair do app</button>
- <p class="sub" style="text-align:center">Você fica logado ao fechar e abrir. Só sai clicando aqui.</p></div>`:''}`;}
+ </div>`:''}`;}
 function atualizarPrevia(){const b=$('previaBotao'),t=$('previaTexto'),pv=$('previaConfig');if(b)b.style.background=prefs.corBotao;if(t){t.style.color=prefs.corLetra||'';t.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;}if(pv&&prefs.corFundo)pv.style.background=prefs.corFundo;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
@@ -495,15 +507,14 @@ function desenharTutorial(){
    ${ultimo?'':'<button class="btn2" onclick="fecharTutorial()">Fechar</button>'}</div>`;
   document.body.appendChild(dica);},60);}
 async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim(),
- senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value;
+ senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value,apelido=($('cadApelido')?$('cadApelido').value:'').trim();
  if(!nome||!email){alert('Preencha nome e e-mail.');return;}
  if(senha.length<6){alert('A senha precisa de pelo menos 6 caracteres.');return;}
  try{let d=await sbAuth('signup',{email,password:senha});
   if(!d.access_token)d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('Não deu pra criar a conta: '+((d&&(d.msg||d.message))||'tente de novo'));return;}
-  sbToken=d.access_token;sbUser=d.user;perfil={id:sbUser.id,nome,genero,funcao};guardarSessao();
-  try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},
-   body:JSON.stringify(perfil)});}catch(e){}
+  sbToken=d.access_token;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
+  await gravarPerfilBanco(perfil);
   ir('inicio');carregarBanco();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
@@ -534,7 +545,6 @@ async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('
 const numeroMusica=i=>i+1; /* número único: mesmo em Cifras e Vocal/Letra */
 const seloNumero=i=>`<span class="num" style="width:64px;height:64px;font-size:26px;flex:none" title="Número da música (mesmo na cifra e na letra)">${numeroMusica(i)}</span>`;
 function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':'🎤 Vocal'}</h2>
- <p class="sub">Mesma numeração em Cifras e Vocal: o número da cifra é o número da letra. 🎸🎤</p>
  <input id="busca" placeholder="Buscar por número, nome ou trecho…" oninput="filtrar('${tipo}')">
  <div id="lista"></div>`;filtrar(tipo);}
 const temLetra=i=>{try{return !!lerLetra(i).letra.trim();}catch(e){return false;}};
@@ -546,15 +556,15 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
 function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
- $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b> · mesmo número na cifra e na letra</div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
+ $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b></div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} <span id="seloLetraCabeca">${seloLetra(i)}</span>
  ${lider?`<div class="row" style="margin-top:10px"><input id="tomEdit-${i}" value="${esc(m.tom||'')}" placeholder="Tom (ex.: G, Bb, Dm)" style="flex:1"><button class="btn2" onclick="salvarTom(${i},'tomEdit-${i}')">Salvar tom</button></div>`:''}
- ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
+ ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:``}
  <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  <button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
- <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui.</p>'}
+ <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:``}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
  <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>
  ${htmlLetra(i)}${htmlNotas(i)}`;
@@ -604,8 +614,7 @@ function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').tri
  return slides;}
 function htmlLetra(i){const d=lerLetra(i);const slides=slidesDaLetra(d.letra);
  return `<div class="card"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
- <p class="sub">Mesmo número da cifra: vocalista e instrumentista pegam a mesma música. Cole a letra inteira abaixo. <b>Cada bloco separado por uma linha em branco vira um slide.</b></p>
- <textarea id="letraInteira" rows="18" placeholder="Cole a letra inteira aqui…\n\nDeixe uma linha em branco entre os blocos para separar os slides." oninput="letraAlterada(${i})">${esc(d.letra)}</textarea>
+ <textarea id="letraInteira" rows="18" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(d.letra)}</textarea>
  <div class="row"><span id="letraAcoes">${acoesLetra(i,!!d.letra.trim())}</span>
  <span class="salvo" id="letraSalva">${d.letra.trim()?'Letra salva neste aparelho ✓':'Ainda sem letra salva.'}</span></div></div>`;}
 function acoesLetra(i,salva){const slides=slidesDaLetra(lerLetra(i).letra);
@@ -679,6 +688,12 @@ async function copiar(i){const letra=lerLetra(i).letra.trim();
 let membrosCache=null;
 async function carregarMembros(){try{const rows=await sbFetch('louvor_perfis?select=*&order=nome.asc');
   if(Array.isArray(rows))membrosCache=rows;}catch(e){}
+ try{const rows=await sbFetch('louvor_avisos?titulo=eq.__perfil__&select=texto&order=criado_em.asc&limit=300');
+  const extras={};(Array.isArray(rows)?rows:[]).forEach(r=>{try{const d=JSON.parse(r.texto||'{}');if(d.id)extras[d.id]=d;}catch(e){}});
+  if(membrosCache)membrosCache=membrosCache.map(m=>Object.assign({},m,extras[m.id]||{}));
+  else membrosCache=Object.values(extras);}catch(e){}
+ if(perfil&&sbUser){membrosCache=membrosCache||[];const i=membrosCache.findIndex(m=>m.id===sbUser.id);
+  if(i>=0)membrosCache[i]=Object.assign({},membrosCache[i],perfil);else membrosCache.push(perfil);}
  return membrosCache||[];}
 async function compartilhar(i){
  mostrarOverlay(`<div class="icone">↗</div><h3>Enviar música</h3>
@@ -708,6 +723,15 @@ async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const
   escalasDB.splice(i,1);}
  else{const e=escalasLocais();e.splice(i,1);salvarEscalasLocais(e);}
  render();}
+async function desenharMembrosEscala(){const el=$('membrosEscala');if(!el)return;
+ const ms=await carregarMembros();const el2=$('membrosEscala');if(!el2)return;
+ el2.innerHTML=ms.map(m=>`<button class="chat-chip" onclick="inserirNaEscala('${esc(m.funcao||'Equipe').replace(/'/g,"\\'")}','${esc(nomeExibicao(m)).replace(/'/g,"\\'")}')">➕ ${esc(rotuloMembro(m))}</button>`).join('');}
+function inserirNaEscala(funcao,nome){const t=$('escEquipe');if(!t)return;
+ const linhas=t.value.split('\n');const i=linhas.findIndex(l=>norm(l.split(':')[0])===norm(funcao));
+ if(i>=0){const resto=linhas[i].slice(linhas[i].indexOf(':')+1).trim();
+  if(!norm(resto).includes(norm(nome)))linhas[i]=funcao+': '+(resto?resto+', ':'')+nome;}
+ else linhas.push(funcao+': '+nome);
+ t.value=linhas.filter(l=>l.trim()).join('\n');}
 function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
  <input id="senha" type="password" placeholder="Senha do líder">
  <button style="width:100%" class="btn-destaque" onclick="entrarLider()">Entrar</button></div>`;return;}
@@ -716,7 +740,7 @@ function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Á
  <div class="card"><h3>📅 Criar nova escala</h3>
  <label>Data</label><input id="escData" type="date">
  <label>Culto</label><input id="escCulto" placeholder="Ex.: Culto de domingo 19h30">
- <label>Equipe por função (uma por linha)</label>
+ <label>Equipe</label><div id="membrosEscala" class="chat-conversas" style="padding:0 0 8px"></div>
  <textarea id="escEquipe" rows="4" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: "></textarea>
  <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div>
  <div class="card"><h3>🎵 Adicionar nova música</h3>
@@ -726,7 +750,7 @@ function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Á
  <div class="card"><h3>🎶 Escolher música pra escala</h3>
  <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
  <div id="listaEsc" style="max-height:300px;overflow:auto"></div>
- <p class="sub">Marque aqui e salve em "Criar nova escala".</p></div>
+</div>
  </div>
  <div class="lider-grade">
  <div class="card"><h3>⚙️ Configurações</h3>
@@ -736,14 +760,14 @@ function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Á
  <input id="novaSenhaLider" type="password" placeholder="Nova senha">
  <input id="confSenhaLider" type="password" placeholder="Confirmar nova senha">
  <button style="width:100%" class="btn-destaque" onclick="alterarSenhaLider()">Salvar nova senha</button>
- <p class="sub">Senha padrão: 1234. A senha alterada vale neste aparelho.</p></div>
+ </div>
  <div class="card"><h3>✨ Extras</h3>
  <label>📣 Aviso pro grupo — título</label><input id="avisoTitulo">
  <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
  <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button>
  <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div>
  </div></div>`;
- filtrarEscala();filtrarTons();}
+ filtrarEscala();filtrarTons();desenharMembrosEscala();}
 function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();}
  else alert('Senha incorreta.');}
 function sairLider(){lider=false;sessionStorage.removeItem('louvor-lider');render();}
@@ -786,8 +810,8 @@ function buscarVersoes(){const nome=$('novaNome').value.trim();
   {rot:'🎤 Com letra',q:nome+' letra louvor'},
   {rot:'🎸 Ao vivo / outra versão',q:nome+' ao vivo louvor'}];
  versaoEscolhida=0;
- $('versoes').innerHTML=(ja.length?`<p class="sub">⚠️ Já existe na lista: ${ja.map(([m,i])=>'nº '+(i+1)+' '+esc(m.nome)).join(', ')}. Se for outra versão, pode adicionar mesmo assim.</p>`:'')
- +'<p class="sub">Confira as versões, escolha a certa e dê o OK:</p>'
+ $('versoes').innerHTML=(ja.length?`<p class="sub">⚠️ Já existe na lista: ${ja.map(([m,i])=>'nº '+(i+1)+' '+esc(m.nome)).join(', ')}. </p>`:'')
+ 
  +opcoes.map((o,k)=>`<div class="versao${k===0?' on':''}" id="versao-${k}">
   <label class="mini-check"><input type="radio" name="versao" ${k===0?'checked':''} onchange="escolherVersao(${k})"> ${o.rot}</label>
   <div class="video-moldura" style="margin:10px 0"><iframe loading="lazy" src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(o.q)}" allowfullscreen title="Versões no YouTube"></iframe></div>
@@ -831,7 +855,7 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
    Encaminhamentos em __compartilhar__. Sem tabela nova. */
 let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null;
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
-const meuNomeChat=()=>(perfil&&perfil.nome)||primeiroNome()||'Integrante';
+const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
 function chatLocal(){try{return JSON.parse(localStorage.getItem('louvor-chat-local')||'[]');}catch(e){return[];}}
 async function carregarChat(){let rows=[];
  try{rows=await sbFetch('louvor_avisos?titulo=eq.__chat__&select=*&order=criado_em.asc&limit=300')||[];}catch(e){}
@@ -860,15 +884,14 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  <button class="btn2" onclick="fecharChat()" aria-label="Fechar">✕</button></div>
  <div class="chat-conversas">
  <button class="chat-chip${chatConversa==='todos'?' on':''}" onclick="trocarConversa('todos')">👥 Todos</button>
- ${membros.map(m=>`<button class="chat-chip${chatConversa===m.id?' on':''}" onclick="trocarConversa('${m.id}')">👤 ${esc((m.nome||'').split(' ')[0])}</button>`).join('')}
+ ${membros.map(m=>`<button class="chat-chip${chatConversa===m.id?' on':''}" onclick="trocarConversa('${m.id}')">👤 ${esc(rotuloMembro(m))}</button>`).join('')}
  </div>
  <div class="chat-msgs" id="chatMsgs"></div>
  <div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
- ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc((m.nome||'').split(' ')[0])}')">@${esc((m.nome||'').split(' ')[0])}</button>`).join('')}</div>
+ ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>
  ${chatMusicaPendente!==null?`<div style="margin:0 12px 8px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px solid var(--gold,#d4af37)">
  <b>🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
  <span class="sub">${esc(MUSICAS[chatMusicaPendente].artista||'')}${MUSICAS[chatMusicaPendente].tom?' · Tom '+esc(MUSICAS[chatMusicaPendente].tom):''}</span>
- <div class="sub" style="margin:6px 0">Escolha 👥 Todos ou um integrante acima e toque em enviar.</div>
  <div class="row"><button class="btn-destaque" onclick="enviarMusicaChat()">Enviar música</button>
  <button class="btn2" onclick="cancelarMusicaChat()">Cancelar</button></div></div>`:''}
  <div class="chat-enviar"><input id="chatTexto" placeholder="${chatConversa==='todos'?'Mensagem pra todos… use @ pra marcar':'Mensagem direta…'}" onkeydown="if(event.key==='Enter')enviarChat()">
@@ -877,15 +900,14 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
 function desenharChatMsgs(){const el=$('chatMsgs');if(!el)return;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica})">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}</div>`).join('')
- :'<p class="sub" style="text-align:center">Nenhuma mensagem ainda. Comece a conversa 🙏</p>';
+ <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica})">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}</div>`).join(''):'';
  el.scrollTop=el.scrollHeight;}
 function trocarConversa(id){chatConversa=id;desenharChat();}
 function inserirMencao(nome){const c=$('chatTexto');if(!c)return;
  c.value=(c.value?c.value.replace(/\s*$/,' '):'')+'@'+nome+' ';c.focus();}
 async function enviarChat(){const c=$('chatTexto');const texto=(c.value||'').trim();if(!texto)return;
  const membros=membrosCache||[];
- const mencoes=membros.filter(m=>new RegExp('@'+norm((m.nome||'').split(' ')[0])+'\\b').test(norm(texto))).map(m=>m.id);
+ const mencoes=membros.filter(m=>[nomeExibicao(m),(m.nome||'').split(' ')[0]].some(n=>n&&new RegExp('@'+norm(n.split(' ')[0])+'\\b').test(norm(texto)))).map(m=>m.id);
  const msg={deId:meuId(),deNome:meuNomeChat(),paraId:chatConversa,texto,mencoes,
   todos:/@todos\b/i.test(texto)&&lider,lider:!!lider,ts:Date.now()};
  c.value='';
@@ -928,6 +950,6 @@ armarVoltarCelular();
 aplicarEstacao();render();
 try{if(!localStorage.getItem('louvor-tutorial-visto'))setTimeout(mostrarTutorial,700);}catch(e){}
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
-carregarBanco();verificarInbox();setInterval(verificarInbox,30000);
+carregarBanco();carregarMembros().then(()=>{if(atual===null)render();});verificarInbox();setInterval(verificarInbox,30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
