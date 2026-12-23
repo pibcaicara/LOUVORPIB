@@ -101,6 +101,7 @@ body.tema-claro .menu-item{background:#fff}
 .botao-grande{width:100%;text-align:left;justify-content:flex-start;padding:20px 18px;font-size:20px;margin-bottom:12px;border-radius:20px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:var(--sombra)}
 .botao-grande small{display:block;color:var(--muted);font-size:14.5px;font-weight:500;margin-top:3px}
 .detalhe-cabeca{text-align:left}
+.letra-card{scroll-margin-top:96px}
 .detalhe-cabeca h2{margin:12px 0 4px;font-size:30px}
 
 body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
@@ -111,8 +112,8 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .pres-topo .titulo{flex:1;font-weight:900;font-size:19px}
 .pres-barra{height:6px;border-radius:99px;background:rgba(255,255,255,.18);margin:16px 0 6px;overflow:hidden}
 .pres-barra i{display:block;height:100%;background:var(--grad-ouro);border-radius:99px;transition:width .35s}
-.pres-corpo{flex:1;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;padding:14px 2px;cursor:pointer}
-.pres-letra{text-align:center;font-weight:800;line-height:1.42;white-space:pre-wrap;animation:sobe .35s both}
+.pres-corpo{flex:1;display:flex;overflow-y:auto;padding:14px 2px;cursor:pointer}
+.pres-letra{margin:auto;width:100%;text-align:center;font-weight:800;line-height:1.42;white-space:pre-wrap;animation:sobe .35s both}
 .pres-proxima{border-top:1px solid rgba(255,255,255,.18);padding-top:14px;text-align:center;color:rgba(255,255,255,.62)}
 .pres-proxima .rot{font-size:12px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.5)}
 .pres-proxima .txt{font-size:17px;white-space:pre-wrap;max-height:74px;overflow:hidden;margin-top:5px}
@@ -327,8 +328,10 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
     const vista=localStorage.getItem('louvor-nova-vista')||'';
     if(vista!==m.nome+'|'+(m.artista||''))mostrarBalaoNova(idx);
    }}catch(e){}});}catch(e){}
- if(atual===null){if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
-  else if(['inicio','escalas','avisos'].includes(aba))render();}}
+ await carregarLetrasCompartilhadas(false);
+ if(atual!==null)atualizarLetraNaTela();
+ else if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
+ else if(['inicio','escalas','avisos'].includes(aba))render();}
 async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{method:'POST',
  body:JSON.stringify({titulo,texto})});}catch(e){}}
 function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
@@ -697,7 +700,7 @@ const TUTORIAL=[
  ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou.'],
  ['cifras','🎸 Cifras','Todas as músicas numeradas com tom, para os instrumentistas. Busque por número, nome ou trecho.'],
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
- ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode abrir a música que quer cantar, colar a letra inteira, tocar em Salvar letra e depois em Apresentar slides. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
+ ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
  ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
  ['chat','💬 Chat','Converse com todos ou direto com um integrante. Use @ para marcar alguém.'],
  ['conta','👤 Conta','Seus dados do cadastro e sua foto. Você fica logado.'],
@@ -779,9 +782,23 @@ async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('lo
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
   guardarSessao();ir('inicio');carregarBanco();
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
-function sairConta(){sbToken=null;sbRefresh=null;sbUser=null;perfil=null;
- localStorage.removeItem('louvor-token');localStorage.removeItem('louvor-refresh');localStorage.removeItem('louvor-user');localStorage.removeItem('louvor-perfil');
- ir('inicio');}
+async function sairConta(){const token=sbToken;
+ if(token){try{await Promise.race([
+   fetch(SB_URL+'/auth/v1/logout',{method:'POST',
+    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+token}}),
+   new Promise(r=>setTimeout(r,2500))]);}catch(e){}}
+ /* sai de verdade: sem sessao, sem perfil e sem area do lider */
+ sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;
+ membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;
+ prefs.obsEscala='';salvarPrefs();
+ ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto',
+  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos']
+  .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
+ try{sessionStorage.removeItem('louvor-lider');}catch(e){}
+ fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
+ aba='conta';atual=null;historico=[];
+ try{localStorage.setItem('louvor-tela','conta');}catch(e){}
+ render();window.scrollTo(0,0);}
 async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
  const perm=await Notification.requestPermission();
  if(perm!=='granted'){alert('Permissão negada. Ative nas configurações do aparelho.');return;}
@@ -809,7 +826,7 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i},false,'${tipo}')"><span class="num">${i+1}</span>
  <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${tipo==='vocal'?seloLetra(i):''}</div>
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
-function abrir(i,semHistorico,modo){const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
+function abrir(i,semHistorico,modo,rolarParaLetra){const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
  $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b></div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${ehCifra?'':`<span id="seloLetraCabeca">${seloLetra(i)}</span>`}
@@ -822,12 +839,17 @@ function abrir(i,semHistorico,modo){const modoAnt=modoDetalhe;if(modo==='cifras'
  ${ehCifra?`<div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:``}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra aqui…">${esc(texto)}</textarea>
  <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>`:htmlLetra(i)}${htmlNotas(i)}`;
- window.scrollTo(0,0);}
+ if(!ehCifra&&rolarParaLetra!==false){requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const el=$('letraCard');if(el)el.scrollIntoView({block:'start',behavior:'auto'});}));}
+ else window.scrollTo(0,0);}
 
 /* ===== Letra corrida + slides por bloco + anotações ===== */
 let pres=null;
 const uidLetra=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const chaveLetra=i=>'louvor-letra-'+uidLetra()+'-'+i;
+const chaveRascunhoLetra=i=>'louvor-letra-recebida-'+uidLetra()+'-'+i;
+let letrasCompartilhadas={}; /* letra salva pelo lider: vale para todos */
+try{letrasCompartilhadas=JSON.parse(localStorage.getItem('louvor-letras-lider')||'{}');}catch(e){}
 const LETRAS_DOMINIO_PUBLICO={
  'Vencendo Vem Jesus':[
   {nome:'Primeira estrofe',repete:1,texto:'Já refulge a glória eterna\nDe Jesus, o Rei dos reis;\nBreve os reinos deste mundo\nSeguirão as suas leis!\nOs sinais da sua vinda\nMais se mostram cada vez.\nVencendo vem Jesus!'},
@@ -846,16 +868,88 @@ const LETRAS_DOMINIO_PUBLICO={
 const letraPadrao=i=>{const m=MUSICAS[i];
  const partes=m&&LETRAS_DOMINIO_PUBLICO[m.nome];
  return partes?partes.map(p=>p.texto).join('\n\n'):'';};
-function lerLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveLetra(i))||'null');
-  if(d&&typeof d.letra==='string')return{letra:d.letra,notas:d.notas||''};
-  if(d&&Array.isArray(d.partes)){ /* migra o formato antigo em partes/repetições */
+function indiceMusicaDados(d){if(!d)return -1;const nome=norm(d.nome||''),art=norm(d.artista||'');
+ if(nome){const j=MUSICAS.findIndex(m=>norm(m.nome)===nome&&(!art||norm(m.artista||'')===art));if(j>=0)return j;}
+ const i=Number(d.musica);return Number.isInteger(i)&&MUSICAS[i]?i:-1;}
+function lerRegistroLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveLetra(i))||'null');
+  if(d&&typeof d.letra==='string')return{letra:d.letra,notas:d.notas||'',atualizadoEm:Number(d.atualizadoEm)||0};
+  if(d&&Array.isArray(d.partes)){ /* migra o formato antigo em partes/repeticoes */
    const blocos=[];
    d.partes.forEach(parte=>{const texto=(parte.texto||'').trim();if(!texto)return;
     for(let k=0;k<Math.max(1,parte.repete||1);k++)blocos.push(texto);});
-   return{letra:blocos.join('\n\n'),notas:d.notas||''};}}catch(e){}
- return{letra:letraPadrao(i),notas:''};}
-function gravarLetra(i,d){try{localStorage.setItem(chaveLetra(i),JSON.stringify({letra:d.letra||'',notas:d.notas||''}));}
- catch(e){alert('Aparelho sem espaço pra salvar.');}}
+   return{letra:blocos.join('\n\n'),notas:d.notas||'',atualizadoEm:0};}}catch(e){}
+ return null;}
+function gravarRegistroLetra(i,d){const atual=lerRegistroLetra(i)||{letra:'',notas:'',atualizadoEm:0};
+ const reg={letra:d.letra!==undefined?d.letra:atual.letra,notas:d.notas!==undefined?d.notas:atual.notas,
+  atualizadoEm:d.atualizadoEm!==undefined?d.atualizadoEm:atual.atualizadoEm};
+ try{localStorage.setItem(chaveLetra(i),JSON.stringify(reg));}
+ catch(e){alert('Aparelho sem espaço pra salvar.');}
+ return reg;}
+function lerRascunhoLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveRascunhoLetra(i))||'null');
+  return d&&typeof d.letra==='string'?d:null;}catch(e){return null;}}
+function limparRascunhoLetra(i){try{localStorage.removeItem(chaveRascunhoLetra(i));}catch(e){}}
+function lerLetra(i){const reg=lerRegistroLetra(i),notas=reg?reg.notas:'';
+ const pessoalTs=reg?Number(reg.atualizadoEm)||0:0;
+ const comp=letrasCompartilhadas[i],compTs=comp?Number(comp.ts)||0:0;
+ /* A letra mais recente manda: a do lider chega para todos; se a pessoa
+    editar depois, a dela fica so no aparelho dela. */
+ if(comp&&compTs>0&&compTs>=pessoalTs)
+  return{letra:comp.letra||'',notas,origem:'lider',atualizadoEm:compTs,por:comp.por||''};
+ if(reg&&reg.letra.trim())
+  return{letra:reg.letra,notas,origem:'pessoal',atualizadoEm:pessoalTs};
+ if(comp)return{letra:comp.letra||'',notas,origem:'lider',atualizadoEm:compTs,por:comp.por||''};
+ if(reg&&pessoalTs>0)return{letra:'',notas,origem:'pessoal',atualizadoEm:pessoalTs};
+ return{letra:letraPadrao(i),notas,origem:letraPadrao(i)?'padrao':'',atualizadoEm:0};}
+function textoLetraAtual(i){const campo=(atual===i)?$('letraInteira'):null;
+ if(campo)return campo.value;
+ const r=lerRascunhoLetra(i);return r?r.letra:lerLetra(i).letra;}
+function letrasPendentes(){try{return JSON.parse(localStorage.getItem('louvor-letras-pendentes')||'{}');}catch(e){return{};}}
+async function publicarLetraBanco(i,letra,ts){const m=MUSICAS[i];
+ const dados={musica:i,nome:m.nome,artista:m.artista||'',letra,ts,
+  porId:sbUser?sbUser.id:'',porNome:meuNomeChat()};
+ try{if(!sbUser)throw new Error('sem conta');
+  await sbFetch('louvor_avisos',{method:'POST',
+   body:JSON.stringify({titulo:'__letra__',texto:JSON.stringify(dados)})});
+  letrasCompartilhadas[i]={letra,ts,por:dados.porNome};
+  try{localStorage.setItem('louvor-letras-lider',JSON.stringify(letrasCompartilhadas));}catch(e){}
+  const pend=letrasPendentes();delete pend[i];
+  try{localStorage.setItem('louvor-letras-pendentes',JSON.stringify(pend));}catch(e){}
+  return true;
+ }catch(e){const pend=letrasPendentes();pend[i]={letra,ts};
+  try{localStorage.setItem('louvor-letras-pendentes',JSON.stringify(pend));}catch(e2){}
+  return false;}}
+async function publicarLetrasPendentes(){if(!lider||!sbUser)return;
+ const pend=letrasPendentes();
+ for(const k of Object.keys(pend)){const i=Number(k);
+  if(MUSICAS[i]&&pend[k])await publicarLetraBanco(i,pend[k].letra,pend[k].ts||Date.now());}}
+async function carregarLetrasCompartilhadas(atualizarTela){
+ try{const rows=await sbFetch('louvor_avisos?titulo=eq.__letra__&select=texto,criado_em&order=criado_em.asc&limit=500');
+  if(Array.isArray(rows)){const antes=JSON.stringify(letrasCompartilhadas);
+   rows.forEach(r=>{try{const d=JSON.parse(r.texto||'{}');const i=indiceMusicaDados(d);
+    if(i<0||typeof d.letra!=='string')return;
+    const ts=Number(d.ts)||Date.parse(r.criado_em)||0;
+    if(!letrasCompartilhadas[i]||ts>=(Number(letrasCompartilhadas[i].ts)||0))
+     letrasCompartilhadas[i]={letra:d.letra,ts,por:d.porNome||d.deNome||'Líder'};}catch(e){}});
+   try{localStorage.setItem('louvor-letras-lider',JSON.stringify(letrasCompartilhadas));}catch(e){}
+   if(atualizarTela&&JSON.stringify(letrasCompartilhadas)!==antes)atualizarLetraNaTela();}}catch(e){}
+ await publicarLetrasPendentes();}
+function atualizarLetraNaTela(){
+ if(atual!==null&&modoDetalhe==='vocal'&&$('letraInteira')){
+  const campo=$('letraInteira');
+  const cab=$('seloLetraCabeca');if(cab)cab.innerHTML=seloLetra(atual);
+  if(campo.dataset.alterada==='1'||lerRascunhoLetra(atual))return; /* nao apaga o que ele esta editando */
+  const d=lerLetra(atual);campo.value=d.letra;
+  atualizarAcoesLetra(atual,!!d.letra.trim(),statusLetra(atual));
+ }else if(atual===null&&aba==='vocal'&&$('lista'))filtrar('vocal');
+ else if(atual===null&&aba==='inicio')render();}
+function statusLetra(i){const r=lerRascunhoLetra(i);
+ if(r)return 'Letra recebida de '+(r.deNome||'um integrante')+' — confira, edite se precisar e salve.';
+ if(lider&&letrasPendentes()[i])return 'Letra salva neste aparelho — publicação para todos pendente.';
+ const d=lerLetra(i);
+ if(!d.letra.trim())return lider?'Ainda sem letra. Ao salvar, fica para todos.':'Ainda sem letra salva.';
+ if(d.origem==='lider')return 'Letra do líder — disponível para todos ✓';
+ if(d.origem==='pessoal')return lider?'Sua letra salva neste aparelho ✓':'Sua letra — só você vê neste aparelho ✓';
+ return 'Letra disponível ✓';}
 function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').trim();
  if(!texto)return[];
  const blocos=texto.split(/\n[ \t]*\n+/).map(b=>b.trim()).filter(Boolean);
@@ -865,38 +959,64 @@ function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').tri
  const slides=[];
  for(let k=0;k<linhas.length;k+=4)slides.push(linhas.slice(k,k+4).join('\n'));
  return slides;}
-function htmlLetra(i){const d=lerLetra(i);const slides=slidesDaLetra(d.letra);
- return `<div class="card"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
- <textarea id="letraInteira" rows="18" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(d.letra)}</textarea>
- <div class="row"><span id="letraAcoes">${acoesLetra(i,!!d.letra.trim())}</span>
- <span class="salvo" id="letraSalva">${d.letra.trim()?'Letra salva neste aparelho ✓':'Ainda sem letra salva.'}</span></div></div>`;}
-function acoesLetra(i,salva){const slides=slidesDaLetra(lerLetra(i).letra);
- if(salva&&slides.length)return `<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button>`;
- if(salva)return '';
- return `<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button>`;}
-function letraAlterada(i){const s=$('letraSalva');if(s)s.textContent='Alterações ainda não salvas.';
- const a=$('letraAcoes');if(a)a.innerHTML=`<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button>`;}
-function salvarLetra(i,quieto){const campo=$('letraInteira');if(!campo)return lerLetra(i);
- const d=lerLetra(i);d.letra=campo.value;gravarLetra(i,d);
- const slides=slidesDaLetra(d.letra).length;
- /* sem rerenderizar a página: não rola pra cima, continua onde está;
-    o botão Salvar some e entra Apresentar slides no lugar */
- const a=$('letraAcoes');if(a)a.innerHTML=acoesLetra(i,true);
+function htmlLetra(i){const salvo=lerLetra(i),rasc=lerRascunhoLetra(i);
+ const texto=rasc?rasc.letra:salvo.letra;
+ const linha=`<div class="row"><span class="letra-acoes">${acoesLetra(i,!!texto.trim()&&!rasc)}</span>
+ <span class="salvo letra-status">${esc(statusLetra(i))}</span></div>`;
+ return `<div class="card letra-card" id="letraCard"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
+ ${linha}
+ <textarea id="letraInteira" rows="18" data-alterada="${rasc?'1':'0'}" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(texto)}</textarea>
+ ${linha}</div>`;}
+function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra(texto);
+ const compartilhar=texto.trim()?`<button class="btn2" onclick="compartilharLetraNoChat(${i})">💬 Compartilhar letra no chat</button>`:'';
+ const descartar=lerRascunhoLetra(i)?`<button class="btn2" onclick="descartarRascunhoLetra(${i})">Descartar recebida</button>`:'';
+ if(salva&&slides.length&&!lerRascunhoLetra(i))
+  return `<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button> ${compartilhar}`;
+ return `<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button> ${descartar} ${compartilhar}`;}
+function atualizarAcoesLetra(i,salva,status){
+ document.querySelectorAll('.letra-acoes').forEach(el=>{el.innerHTML=acoesLetra(i,salva);});
+ if(status!==undefined)document.querySelectorAll('.letra-status').forEach(el=>{el.textContent=status;});}
+function letraAlterada(i){const campo=$('letraInteira');if(campo)campo.dataset.alterada='1';
+ atualizarAcoesLetra(i,false,'Alterações ainda não salvas.');}
+function descartarRascunhoLetra(i){limparRascunhoLetra(i);abrir(i,true,'vocal',true);}
+async function salvarLetra(i){const campo=$('letraInteira');if(!campo)return lerLetra(i);
+ const letra=campo.value,ts=Date.now();
+ gravarRegistroLetra(i,{letra,atualizadoEm:ts});
+ limparRascunhoLetra(i);campo.dataset.alterada='0';
+ const slides=slidesDaLetra(letra).length;
+ const fimSlides=slides?' · '+slides+' '+(slides===1?'slide criado':'slides criados'):'';
+ let status;
+ if(lider){ /* admin/lider: publica para todos */
+  const publicado=await publicarLetraBanco(i,letra,ts);
+  status=publicado?'Letra salva para todos ✓'+fimSlides
+   :'Salva neste aparelho. Não consegui publicar para todos agora — entre na sua conta e confira a internet; tento de novo ao abrir o app.';
+ }else{ /* usuario comum: so ele tem, neste aparelho */
+  status='Sua letra salva — só você vê neste aparelho ✓'+fimSlides;}
+ /* sem rerenderizar a pagina: nao rola, continua onde esta;
+    o Salvar some e entra Apresentar slides no lugar */
+ atualizarAcoesLetra(i,true,status);
  const cab=$('seloLetraCabeca');if(cab)cab.innerHTML=seloLetra(i);
- const s=$('letraSalva');if(s)s.textContent='Salvo neste aparelho ✓ · '+slides+' '+(slides===1?'slide criado':'slides criados');
- return d;}
+ return lerLetra(i);}
 function htmlNotas(i){const d=lerLetra(i);
  return `<div class="card"><h3>📝 Minhas anotações</h3>
  <textarea id="notasMusica" rows="4" placeholder="Ex.: eu canto essa em C · estudar mais essa música · entrada depois da bateria…" oninput="salvarNotas(${i})">${esc(d.notas||'')}</textarea>
  <span class="salvo" id="notasSalvas">${d.notas?'Salvo neste aparelho ✓':'Só você vê. Salva sozinha enquanto escreve.'}</span></div>`;}
-function salvarNotas(i){const d=lerLetra(i);d.notas=$('notasMusica').value;gravarLetra(i,d);
+function salvarNotas(i){gravarRegistroLetra(i,{notas:$('notasMusica').value});
  const s=$('notasSalvas');if(s)s.textContent='Salvo neste aparelho ✓';}
 /* Apresentação tipo Holyrics: um slide por bloco separado por linha em branco */
-function sequenciaLetra(i){return slidesDaLetra(lerLetra(i).letra).map(texto=>({texto}));}
-function apresentar(i){if($('letraInteira'))salvarLetra(i,true);
+function sequenciaLetra(i){return slidesDaLetra(textoLetraAtual(i)).map(texto=>({texto}));}
+const fontePadraoPres=()=>window.innerWidth<520?30:34; /* tamanho medio padrao */
+function fonteQueCabe(texto,base){ /* encolhe so o bastante pra caber centralizada */
+ const largura=Math.max(280,window.innerWidth-44),altura=Math.max(230,window.innerHeight*0.42);
+ let fonte=base;
+ while(fonte>18){const chars=Math.max(10,Math.floor(largura/(fonte*0.52)));
+  const linhas=String(texto||'').split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/chars)),0);
+  if(linhas*fonte*1.42<=altura)break;fonte-=2;}
+ return fonte;}
+function apresentar(i){ /* apresentar nao salva: rascunho continua rascunho */
  const seq=sequenciaLetra(i);
  if(!seq.length){alert('Cole a letra primeiro e toque em Salvar letra.');const c=$('letraInteira');if(c)c.focus();return;}
- pres={i,seq,pos:0,fonte:parseInt(localStorage.getItem('louvor-pres-fonte')||'34')};
+ pres={i,seq,pos:0,fonte:fontePadraoPres()};
  let el=$('apresentacao');
  if(!el){el=document.createElement('div');el.id='apresentacao';document.body.appendChild(el);}
  el.style.display='flex';document.body.style.overflow='hidden';desenharPres();}
@@ -908,7 +1028,7 @@ function desenharPres(){const el=$('apresentacao');if(!el||!pres)return;
  <div class="pres-barra"><i style="width:${(pres.pos+1)/pres.seq.length*100}%"></i></div>
  <div class="pres-conta">${pres.pos+1} de ${pres.seq.length}</div>
  <div class="pres-corpo" id="presCorpo">
- <div class="pres-letra" style="font-size:${pres.fonte}px">${esc(atualP.texto)}</div></div>
+ <div class="pres-letra" style="font-size:${fonteQueCabe(atualP.texto,pres.fonte)}px">${esc(atualP.texto)}</div></div>
  ${prox?`<div class="pres-proxima"><div class="rot">A seguir</div>
  <div class="txt">${esc(prox.texto.split('\n').slice(0,2).join('\n'))}</div></div>`
  :'<div class="pres-proxima"><div class="rot">Último slide 🙏</div></div>'}
@@ -928,8 +1048,7 @@ function passarPres(dir){if(!pres)return;
  pres.pos=Math.min(pres.seq.length-1,Math.max(0,pres.pos+dir));desenharPres();}
 function irPres(n){if(!pres)return;
  pres.pos=Math.min(pres.seq.length-1,Math.max(0,n));desenharPres();}
-function fontePres(d){if(!pres)return;pres.fonte=Math.min(56,Math.max(22,pres.fonte+d));
- localStorage.setItem('louvor-pres-fonte',pres.fonte);desenharPres();}
+function fontePres(d){if(!pres)return;pres.fonte=Math.min(52,Math.max(20,pres.fonte+d));desenharPres();}
 function fecharPres(){pres=null;const el=$('apresentacao');
  if(el)el.style.display='none';document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(!pres)return;
@@ -941,7 +1060,7 @@ document.addEventListener('keydown',e=>{if(!pres)return;
 
 function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo!');abrir(i,true);}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
-async function copiar(i){const letra=lerLetra(i).letra.trim();
+async function copiar(i){const letra=textoLetraAtual(i).trim();
  const t=letra?textoMusica(i)+'\n\n'+letra:textoMusica(i);
  try{await navigator.clipboard.writeText(t);alert(letra?'Letra copiada!':'Copiado! (esta música ainda não tem letra salva)');}
  catch(e){alert('Não deu pra copiar neste aparelho.');}}
@@ -955,24 +1074,41 @@ async function carregarMembros(){try{const rows=await sbFetch('louvor_perfis?sel
  if(perfil&&sbUser){membrosCache=membrosCache||[];const i=membrosCache.findIndex(m=>m.id===sbUser.id);
   if(i>=0)membrosCache[i]=Object.assign({},membrosCache[i],perfil);else membrosCache.push(perfil);}
  return membrosCache||[];}
-async function compartilhar(i){
+async function compartilhar(i){const letra=textoLetraAtual(i).trim();
  mostrarOverlay(`<div class="icone">↗</div><h3>Enviar música</h3>
  <p class="sub">${numeroMusica(i)}. ${esc(MUSICAS[i].nome)}${MUSICAS[i].artista?' — '+esc(MUSICAS[i].artista):''}</p>
  <div class="row" style="justify-content:center;flex-direction:column;gap:10px">
- <button class="btn-destaque" style="width:100%" onclick="compartilharNoChat(${i})">💬 Compartilhar no chat</button>
+ <button class="btn-destaque" style="width:100%" onclick="compartilharNoChat(${i},false)">💬 Compartilhar música no chat</button>
+ ${letra?`<button class="btn-destaque" style="width:100%" onclick="compartilharNoChat(${i},true)">✍️ Compartilhar letra no chat</button>`:''}
  <button class="btn2" style="width:100%" onclick="compartilharFora(${i})">Enviar fora do app</button>
  <button class="btn2" style="width:100%" onclick="fecharOverlay()">Cancelar</button></div>`);}
-async function compartilharNoChat(i){fecharOverlay();chatMusicaPendente=i;await abrirChat();}
-function cancelarMusicaChat(){chatMusicaPendente=null;desenharChat();}
+async function compartilharNoChat(i,comLetra){fecharOverlay();chatMusicaPendente=i;
+ chatLetraPendente=comLetra?textoLetraAtual(i):null;await abrirChat();}
+function compartilharLetraNoChat(i){return compartilharNoChat(i,true);}
+function cancelarMusicaChat(){chatMusicaPendente=null;chatLetraPendente=null;desenharChat();}
 async function enviarMusicaChat(){if(chatMusicaPendente===null)return;const i=chatMusicaPendente;
- const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,texto:'🎵 '+textoMusica(i),
+ const letra=chatLetraPendente;
+ const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,
+  texto:letra?'✍️ Letra da música nº '+numeroMusica(i)+' — '+MUSICAS[i].nome+(MUSICAS[i].artista?' — '+MUSICAS[i].artista:'')
+   :'\u{1F3B5} '+textoMusica(i),
   musica:i,mencoes:[],todos:false,lider:!!lider,ts:Date.now()};
+ if(letra){msg.tipo='letra';msg.letra=letra;msg.nome=MUSICAS[i].nome;msg.artista=MUSICAS[i].artista||'';}
  let noBanco=false;
  try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
   if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(e){}
  if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
- chatMsgs.push(msg);chatMusicaPendente=null;desenharChat();
- if(!noBanco)alert('Música salva neste aparelho (banco não respondeu agora).');}
+ chatMsgs.push(msg);chatMusicaPendente=null;chatLetraPendente=null;desenharChat();
+ if(!noBanco)alert('Salvo neste aparelho (banco não respondeu agora).');}
+function adicionarLetraRepertorio(ts,deId){
+ const m=chatMsgs.find(x=>x.ts===ts&&String(x.deId)===String(deId)&&x.tipo==='letra'&&typeof x.letra==='string');
+ if(!m)return;const i=indiceMusicaDados(m);
+ if(i<0){alert('Não achei essa música no repertório.');return;}
+ const rasc=lerRascunhoLetra(i);
+ if(rasc&&rasc.letra!==m.letra&&!confirm('Já existe uma letra recebida ainda não salva nesta música. Substituir?'))return;
+ try{localStorage.setItem(chaveRascunhoLetra(i),JSON.stringify(
+  {letra:m.letra,deNome:m.deNome||'um integrante',deId:m.deId,ts:m.ts,recebidaEm:Date.now()}));}
+ catch(e){alert('Aparelho sem espaço pra guardar a letra recebida.');return;}
+ minimizarChat();abrir(i,false,'vocal',true);}
 async function compartilharFora(i){fecharOverlay();const t=textoMusica(i);
  if(navigator.share)await navigator.share({text:t});
  else{await navigator.clipboard.writeText(t);alert('Copiado!');}}
@@ -1029,7 +1165,7 @@ function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Á
  <div class="row"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div></div>
  </div></div>`;
  filtrarEscala();filtrarTons();desenharMembrosEscala();}
-function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();}
+function entrarLider(){if($('senha').value===senhaLider()){lider=true;sessionStorage.setItem('louvor-lider','1');render();publicarLetrasPendentes().then(()=>atualizarLetraNaTela());}
  else alert('Senha incorreta.');}
 function sairLider(){lider=false;sessionStorage.removeItem('louvor-lider');render();}
 function filtrarTons(){const el=$('listaTons');if(!el)return;const q=norm(($('buscaTom')||{}).value||'');
@@ -1114,7 +1250,7 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
 /* ===== Chat dos integrantes: grupo aberto + direto, com @menções =====
    Mensagens gravadas em louvor_avisos (titulo __chat__, texto JSON).
    Encaminhamentos em __compartilhar__. Sem tabela nova. */
-let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null;
+let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null;
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
 const meuApelidoChat=()=>((perfil&&perfil.apelido)||'').trim()||meuNomeChat();
@@ -1164,9 +1300,9 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  <div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
  ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>
  ${chatMusicaPendente!==null?`<div style="margin:0 12px 8px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px solid var(--gold,#d4af37)">
- <b>🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
- <span class="sub">${esc(MUSICAS[chatMusicaPendente].artista||'')}${MUSICAS[chatMusicaPendente].tom?' · Tom '+esc(MUSICAS[chatMusicaPendente].tom):''}</span>
- <div class="row"><button class="btn-destaque" onclick="enviarMusicaChat()">Enviar música</button>
+ <b>${chatLetraPendente?'✍️ Letra — ':''}🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
+ <span class="sub">${chatLetraPendente?'Quem receber pode adicionar ao repertório':esc(MUSICAS[chatMusicaPendente].artista||'')+(MUSICAS[chatMusicaPendente].tom?' · Tom '+esc(MUSICAS[chatMusicaPendente].tom):'')}</span>
+ <div class="row"><button class="btn-destaque" onclick="enviarMusicaChat()">${chatLetraPendente?'Enviar letra':'Enviar música'}</button>
  <button class="btn2" onclick="cancelarMusicaChat()">Cancelar</button></div></div>`:''}
  <div class="chat-enviar"><input id="chatTexto" placeholder="${chatConversa==='todos'?'Mensagem pra todos… use @ pra marcar':'Mensagem direta…'}" onkeydown="if(event.key==='Enter')enviarChat()">
  <button class="btn-destaque" onclick="enviarChat()">Enviar</button></div>`;
@@ -1176,7 +1312,7 @@ function desenharChatMsgs(forcarFim){const el=$('chatMsgs');if(!el)return;
  const topoAntes=el.scrollTop;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- ${cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal')">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
+ ${cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
  el.scrollTop=(forcarFim||estavaNoFim)?el.scrollHeight:topoAntes;}
 async function apagarMensagemChat(ts){const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
  if(!confirm('Apagar esta mensagem pra todos?'))return;
@@ -1239,6 +1375,6 @@ armarVoltarCelular();
 aplicarEstacao();render();
 try{if(!localStorage.getItem('louvor-tutorial-visto'))setTimeout(mostrarTutorial,700);}catch(e){}
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
-carregarBanco();carregarMembros().then(()=>{if(atual===null)render();});verificarInbox();setInterval(verificarInbox,30000);
+carregarBanco();carregarMembros().then(()=>{if(atual===null)render();});verificarInbox();setInterval(()=>{verificarInbox();carregarLetrasCompartilhadas(true);},30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
