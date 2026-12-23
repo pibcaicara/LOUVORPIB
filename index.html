@@ -486,11 +486,16 @@ const LETRAS_DOMINIO_PUBLICO={
   {nome:'Primeira estrofe',repete:1,texto:'Já refulge a glória eterna\nDe Jesus, o Rei dos reis;\nBreve os reinos deste mundo\nSeguirão as suas leis!\nOs sinais da sua vinda\nMais se mostram cada vez.\nVencendo vem Jesus!'},
   {nome:'Refrão',repete:1,texto:'Glória, glória! Aleluia!\nGlória, glória! Aleluia!\nGlória, glória! Aleluia!\nVencendo vem Jesus!'},
   {nome:'Segunda estrofe',repete:1,texto:'O clarim que chama os crentes\nÀ batalha já soou;\nCristo, à frente do seu povo,\nMultidões já conquistou.\nO inimigo, em retirada,\nSeu furor patenteou.\nVencendo vem Jesus!'},
-  {nome:'Terceira estrofe',repete:1,texto:'Eis que em glória refulgente\nSobre as nuvens descerá,\nE as nações e os reis da Terra\nCom poder governará.\nSim, em paz e santidade\nToda a Terra regerá.\nVencendo vem Jesus!'}],
+  {nome:'Refrão',repete:1,texto:'Glória, glória! Aleluia!\nGlória, glória! Aleluia!\nGlória, glória! Aleluia!\nVencendo vem Jesus!'},
+  {nome:'Terceira estrofe',repete:1,texto:'Eis que em glória refulgente\nSobre as nuvens descerá,\nE as nações e os reis da Terra\nCom poder governará.\nSim, em paz e santidade\nToda a Terra regerá.\nVencendo vem Jesus!'},
+  {nome:'Refrão',repete:1,texto:'Glória, glória! Aleluia!\nGlória, glória! Aleluia!\nGlória, glória! Aleluia!\nVencendo vem Jesus!'},
+  {nome:'Quarta estrofe',repete:1,texto:'E por fim, entronizado,\nAs nações há de julgar;\nTodos, grandes e pequenos,\nO Juiz hão de encarar;\nE os remidos, triunfantes,\nEm fulgor hão de cantar:\nVencido tem Jesus!'},
+  {nome:'Refrão final',repete:1,texto:'Glória, glória! Aleluia!\nGlória, glória! Aleluia!\nGlória, glória! Aleluia!\nVencido tem Jesus!'}],
  'Grandioso És Tu':[
   {nome:'Primeira estrofe',repete:1,texto:'Senhor, meu Deus, quando eu maravilhado\nFico a pensar nas obras de Tuas mãos,\nO céu azul de estrelas pontilhado,\nO Teu poder mostrando a criação.'},
   {nome:'Refrão',repete:1,texto:'Então minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!\nEntão minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!'},
-  {nome:'Segunda estrofe',repete:1,texto:'Quando a vagar nas matas e florestas,\nO passaredo alegre ouço cantar;\nOlhando os montes, vales e florestas,\nEm tudo vejo o Teu poder sem par.'}]};
+  {nome:'Segunda estrofe',repete:1,texto:'Quando a vagar nas matas e florestas,\nO passaredo alegre ouço cantar;\nOlhando os montes, vales e florestas,\nEm tudo vejo o Teu poder sem par.'},
+  {nome:'Refrão',repete:1,texto:'Então minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!\nEntão minh\'alma canta a Ti, Senhor:\nGrandioso és Tu! Grandioso és Tu!'}]};
 const estruturaPadrao=i=>{const m=MUSICAS[i];
  if(m&&LETRAS_DOMINIO_PUBLICO[m.nome])return JSON.parse(JSON.stringify(LETRAS_DOMINIO_PUBLICO[m.nome]));
  return[{nome:'Primeira estrofe',texto:'',repete:1},{nome:'Refrão',texto:'',repete:2},
