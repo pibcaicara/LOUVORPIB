@@ -348,6 +348,7 @@ function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifr
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
  ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}</button>`).join('')}
+ ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
@@ -616,7 +617,8 @@ function verConta(){if(sbUser){
  <div class="card"><b>${esc(perfil?perfil.nome:'')}</b>${perfil&&perfil.apelido?` <span class="sub">(${esc(perfil.apelido)})</span>`:''}<br><span class="sub">${esc(sbUser.email||'')}</span><br>
  <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span>
  <div class="row"><button onclick="editarPerfil()">✏️ Editar perfil</button></div>
- <div id="formEditarPerfil"></div></div>`;return;}
+ <div id="formEditarPerfil"></div></div>
+ <div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="sairConta()">🚪 Sair do app</button></div>`;return;}
  $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
