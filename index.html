@@ -728,7 +728,7 @@ function pedirNotificacoesCadastro(){prefs.notificacoes=true;salvarPrefs();
  <button class="btn2" onclick="fecharOverlay();mostrarTutorialCadastro()">Agora não</button></div>`);}
 async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativarNotificacoes();
  fecharOverlay();mostrarTutorialCadastro();}
-let tutPasso=0,tutAtivo=false;
+let tutPasso=0,tutAtivo=false,tutCadastroMostradoUid=null;
 const TUTORIAL=[
  ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou. No topo ficam as bolinhas dos stories dos membros: para postar o seu, toque na sua foto com + no menu.'],
  ['cifras','🎸 Cifras','Todas as músicas numeradas com tom, para os instrumentistas. Busque por número, nome ou trecho.'],
@@ -755,7 +755,10 @@ function aplicarEstacao(){const e=estacaoAtual();document.body.dataset.estacao=e
 function fecharTutorial(){tutAtivo=false;const d=document.getElementById('tutDica');if(d)d.remove();const f=document.getElementById('tutFundo');if(f)f.remove();document.body.classList.remove('tut-on');
  fecharOverlay();fecharMenu();try{localStorage.setItem('louvor-tutorial-visto','1');if(sbUser)localStorage.setItem('louvor-tutorial-visto-'+sbUser.id,'1');}catch(e){}irInicio();}
 function mostrarTutorial(){if(!sbUser){render();return;}tutAtivo=true;tutPasso=0;fecharMenu();desenharTutorial();}
-function mostrarTutorialCadastro(){try{if(localStorage.getItem('louvor-tutorial-visto')||(sbUser&&localStorage.getItem('louvor-tutorial-visto-'+sbUser.id)))return;}catch(e){}
+function mostrarTutorialCadastro(){/* todo cadastro novo mostra, mesmo com marca antiga no aparelho; so nao repete no mesmo login/cadastro */
+ const uid=sbUser?sbUser.id:'cadastro';
+ if(tutCadastroMostradoUid===uid)return;
+ tutCadastroMostradoUid=uid;
  mostrarTutorial();}
 function tutCliqueMenu(opcao){if(!tutAtivo)return false;
  /* clicar nas opcoes nao sai do tutorial: avanca um passo; so acaba no Fechar/Comecar */
@@ -819,7 +822,7 @@ async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cad
   if(!d.access_token){alert('Não deu pra criar a conta: '+((d&&(d.msg||d.message))||'tente de novo'));return;}
   sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
   await gravarPerfilBanco(perfil);
-  telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();pedirNotificacoesCadastro();
+  tutCadastroMostradoUid=null;telaAuth='inicio';ir('inicio');carregarBanco();carregarMembros();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
  try{const d=await sbAuth('token?grant_type=password',{email,password:senha});
@@ -843,7 +846,7 @@ async function sairConta(){const token=sbToken;
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
  try{sessionStorage.removeItem('louvor-lider');}catch(e){}
  fecharCameraStory();fecharStory(true);fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
- tutAtivo=false;const _td=document.getElementById('tutDica');if(_td)_td.remove();
+ tutAtivo=false;tutCadastroMostradoUid=null;const _td=document.getElementById('tutDica');if(_td)_td.remove();
  const _tf=document.getElementById('tutFundo');if(_tf)_tf.remove();document.body.classList.remove('tut-on');
  aba='inicio';atual=null;historico=[];
  try{localStorage.removeItem('louvor-tela');localStorage.removeItem('louvor-musica');}catch(e){}
