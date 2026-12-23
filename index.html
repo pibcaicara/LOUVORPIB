@@ -15,7 +15,10 @@ body.tema-claro header.top{background:rgba(255,255,255,.82)}
 header.top strong{font-size:19px;letter-spacing:.2px;background:linear-gradient(90deg,var(--text),var(--gold2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 body.tema-claro header.top strong{background:linear-gradient(90deg,#311b92,#7c4dff);-webkit-background-clip:text;background-clip:text}
 header.top small{color:var(--muted);font-size:13.5px;letter-spacing:1.6px;text-transform:uppercase}
-.botao-menu{width:46px;height:46px;border-radius:15px;font-size:20px;padding:0;flex:none}
+.botao-menu{position:relative;width:46px;height:46px;border-radius:15px;font-size:20px;padding:0;flex:none}
+.ponto-notif{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff2b2b;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 8px rgba(255,43,43,.65)}
+.menu-item .ponto-notif{margin-left:auto}
+.botao-menu .ponto-notif{position:absolute;top:-4px;right:-4px}
 @keyframes sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 #app>*{animation:sobe .45s cubic-bezier(.22,.9,.3,1) both}
 #app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(5){animation-delay:.2s}#app>*:nth-child(6){animation-delay:.25s}
@@ -240,7 +243,7 @@ body.deslogado .botao-menu{display:none}
 </style></head><body>
 <div class="wrap">
 <header class="top">
-<button class="btn2 botao-menu" data-tut="menu" onclick="abrirMenu()">☰</button><div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
+<button class="btn2 botao-menu" data-tut="menu" onclick="abrirMenu()" aria-label="Menu">☰<span id="pontoMenu" class="ponto-notif" style="display:none" aria-label="Tem novidade"></span></button><div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
 <div id="menu"></div><div id="balao"></div><div id="chatFab"></div><div id="chatJanela"></div>
 <main id="app"></main>
@@ -283,7 +286,7 @@ let sbToken=localStorage.getItem('louvor-token')||null;
 let sbRefresh=localStorage.getItem('louvor-refresh')||null;
 let sbUser=null,perfil=null,telaAuth='inicio';
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
-let escalasDB=null,avisosDB=[];
+let escalasDB=null,avisosDB=[],avisosNaoLidos=0;
 const $=id=>document.getElementById(id);
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -343,8 +346,7 @@ async function carregarPerfil(){if(!sbUser)return;
 async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?select=*&order=data.desc');
   if(Array.isArray(rows))escalasDB=rows.map(x=>({id:x.id,data:(x.data||'').split('-').reverse().join('/'),
    culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
- try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=10');
-  if(Array.isArray(rows))avisosDB=rows.filter(r=>!String(r.titulo||'').startsWith('__'));}catch(e){}
+ await carregarAvisosDB();
  try{const cfg=await sbFetch('louvor_avisos?titulo=eq.__config_tons__&select=texto&order=criado_em.desc&limit=1');
   if(Array.isArray(cfg)&&cfg[0]){const db=JSON.parse(cfg[0].texto||'{}');
    tonsEditados=Object.assign({},db,tonsEditados);aplicarTons();}}catch(e){}
@@ -366,8 +368,31 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
  if(atual!==null)atualizarLetraNaTela();
  else if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
  else if(['inicio','escalas','avisos'].includes(aba))render();}
-async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{method:'POST',
- body:JSON.stringify({titulo,texto})});}catch(e){}}
+async function gravarAviso(titulo,texto){const proprio=!String(titulo||'').startsWith('__');
+ const antes=proprio?new Set(avisosDB.map(a=>a.id)):null;
+ try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo,texto})});}catch(e){}
+ if(proprio){await carregarAvisosDB(); /* quem publicou nao acende o proprio pontinho */
+  const vistos=idsAvisosVistos()||[];
+  avisosDB.forEach(a=>{if(a.id!=null&&!antes.has(a.id)&&!vistos.includes(a.id))vistos.push(a.id);});
+  try{localStorage.setItem('louvor-avisos-vistos',JSON.stringify(vistos.slice(-300)));}catch(e){}
+  atualizarAvisosNaoLidos();}}
+/* Pontinho vermelho: conversa nova no chat / aviso novo (menu e botao ☰) */
+function atualizarPontinhos(){let temChat=false;try{temChat=chatNaoLidas>0;}catch(e){}
+ try{localStorage.setItem('louvor-chat-nao-lidas',String(temChat?chatNaoLidas:0));}catch(e){}
+ const pm=$('pontoMenu');if(pm)pm.style.display=(sbUser&&(temChat||avisosNaoLidos>0))?'':'none';
+ const pc=$('pontoChatMenu');if(pc)pc.style.display=temChat?'':'none';
+ const pa=$('pontoAvisosMenu');if(pa)pa.style.display=avisosNaoLidos>0?'':'none';}
+function idsAvisosVistos(){try{const v=JSON.parse(localStorage.getItem('louvor-avisos-vistos')||'null');return Array.isArray(v)?v:null;}catch(e){return null;}}
+function marcarAvisosVistos(){try{localStorage.setItem('louvor-avisos-vistos',JSON.stringify(avisosDB.map(a=>a.id).filter(x=>x!=null).slice(0,300)));}catch(e){}
+ avisosNaoLidos=0;atualizarPontinhos();}
+function atualizarAvisosNaoLidos(){const vistos=idsAvisosVistos();
+ if(vistos===null){marcarAvisosVistos();return;} /* primeira vez: aviso antigo nao acende */
+ if(aba==='avisos'&&atual===null){marcarAvisosVistos();return;}
+ avisosNaoLidos=avisosDB.filter(a=>a.id!=null&&!vistos.includes(a.id)).length;atualizarPontinhos();}
+async function carregarAvisosDB(){try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=100');
+  if(Array.isArray(rows)){const novos=rows.filter(r=>!String(r.titulo||'').startsWith('__')).slice(0,30);
+   const mudou=JSON.stringify(novos.map(a=>a.id))!==JSON.stringify(avisosDB.map(a=>a.id));
+   avisosDB=novos;atualizarAvisosNaoLidos();return mudou;}}catch(e){}return false;}
 function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)return '👤';
  return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
@@ -381,7 +406,7 @@ function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 I
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();tocarMinhaBolinha()" aria-label="Postar story">${fotoHtml(true)}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
- ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}</button>`).join('')}
+ ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}${i[0]==='chat'?'<span id="pontoChatMenu" class="ponto-notif" style="display:'+(chatNaoLidas>0?'':'none')+'" aria-label="Conversa nova"></span>':i[0]==='avisos'?'<span id="pontoAvisosMenu" class="ponto-notif" style="display:'+(avisosNaoLidos>0?'':'none')+'" aria-label="Aviso novo"></span>':''}</button>`).join('')}
  ${sbUser?`<button class="menu-item" style="margin-top:14px;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();sairConta()">🚪 Sair do app</button>`:''}
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
@@ -435,7 +460,7 @@ function verAuth(){const cab=`<div class="auth-caixa"><img class="bemvindo-logo"
   <button style="width:100%" class="btn2" onclick="irAuth('inicio')">⬅ Voltar</button></div></div>`;return;}
  $('app').innerHTML=cab+`<button class="btn-destaque auth-btn" onclick="irAuth('entrar')">👤 Entrar</button>
  <button class="btn2 auth-btn" onclick="irAuth('registro')">📝 Registro</button></div>`;}
-function render(){aplicarTema();
+function render(){aplicarTema();atualizarPontinhos();
  if(!sbUser){atual=null;verAuth();return;}
  if(atual!==null){abrir(atual,true);return;}
  ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,config:verConfig,lider:verLider}[aba])();}
@@ -660,7 +685,7 @@ function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcar
  +`<p class="secao">⭐ Músicas em destaque</p>`
  +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i},false,'vocal')"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(i)}</div><span class="seta">›</span></div>`}).join('')
  +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório</span></div>`;}
-function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
+function verAvisos(){marcarAvisosVistos();$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
  :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
 const chaveEscala=x=>x.id?('id-'+x.id):(x.data+'|'+x.culto);
@@ -877,10 +902,10 @@ async function sairConta(){const token=sbToken;
  /* sai de verdade: sem sessao, sem perfil e sem area do lider */
  sbToken=null;sbRefresh=null;sbUser=null;perfil=null;fotoUsuario='';lider=false;telaAuth='inicio';
  membrosCache=null;chatMsgs=[];chatMusicaPendente=null;chatLetraPendente=null;chatNaoLidas=0;chatResposta=null;chatDestinoAberto=false;chatMarcadoId=null;
- storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];letrasCompartilhadas={};
+ storiesCache=[];storyLista=[];escalasDB=null;avisosDB=[];avisosNaoLidos=0;letrasCompartilhadas={};
  prefs.obsEscala='';salvarPrefs();
  ['louvor-token','louvor-refresh','louvor-user','louvor-perfil','louvor-foto',
-  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos']
+  'louvor-musica','louvor-chat-local','louvor-inbox-vistos','louvor-stories-vistos','louvor-avisos-vistos','louvor-chat-nao-lidas']
   .forEach(k=>{try{localStorage.removeItem(k);}catch(e){}});
  try{sessionStorage.removeItem('louvor-lider');}catch(e){}
  fecharCameraStory();fecharStory(true);fecharMenu();fecharOverlay();fecharChat();fecharPres();fecharBalaoNova();
@@ -1388,7 +1413,7 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
 /* ===== Chat dos integrantes: grupo aberto + direto, com @menções =====
    Mensagens gravadas em louvor_avisos (titulo __chat__, texto JSON).
    Encaminhamentos em __compartilhar__. Sem tabela nova. */
-let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null,chatResposta=null,chatDestinoAberto=false,chatMarcadoId=null,chatPressTimer=null,chatPressInicio=null;
+let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=Number(localStorage.getItem('louvor-chat-nao-lidas')||0)||0,chatTimer=null,chatMusicaPendente=null,chatLetraPendente=null,chatResposta=null,chatDestinoAberto=false,chatMarcadoId=null,chatPressTimer=null,chatPressInicio=null;
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
 const meuApelidoChat=()=>((perfil&&perfil.apelido)||'').trim()||meuNomeChat();
@@ -1415,13 +1440,13 @@ function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
  return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
 function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
 async function abrirChat(){if(!sbUser){render();return;}chatAberto=true;chatMinimizado=false;chatDestinoAberto=false;
- await carregarMembros();await carregarChat();chatNaoLidas=0;
+ await carregarMembros();await carregarChat();chatNaoLidas=0;atualizarPontinhos();
  desenharChat();desenharChatFab();
  clearInterval(chatTimer);chatTimer=setInterval(async()=>{if(!sbUser)return;await carregarChat();await verificarInbox();
   if(chatAberto&&!chatMinimizado)desenharChatMsgs();},15000);}
 function minimizarChat(){chatMinimizado=true;chatDestinoAberto=false;fecharMenuMsgChat();$('chatJanela').style.display='none';desenharChatFab();}
-function fecharChat(){chatAberto=false;chatMinimizado=false;chatNaoLidas=0;chatDestinoAberto=false;chatResposta=null;chatMarcadoId=null;fecharMenuMsgChat();
- $('chatJanela').style.display='none';$('chatFab').innerHTML='';clearInterval(chatTimer);chatTimer=null;}
+function fecharChat(){chatAberto=false;chatMinimizado=false;chatDestinoAberto=false;chatResposta=null;chatMarcadoId=null;fecharMenuMsgChat();
+ $('chatJanela').style.display='none';$('chatFab').innerHTML='';clearInterval(chatTimer);chatTimer=null;atualizarPontinhos();}
 function desenharChatFab(){if(!chatAberto){$('chatFab').innerHTML='';return;}
  $('chatFab').innerHTML=`<button class="chat-fab" onclick="chatMinimizado?abrirChat():minimizarChat()" aria-label="Chat">💬${chatNaoLidas?`<span class="badge">${chatNaoLidas}</span>`:''}</button>
  <button class="chat-fab-fechar" onclick="fecharChat()" aria-label="Fechar chat">✕</button>`;}
@@ -1538,24 +1563,26 @@ async function notificar(titulo,texto,acao){if(prefs.notificacoes&&'Notification
  $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();${acao||''}">${esc(titulo)}<small>${esc(texto)}</small></div>`;
  clearTimeout(window._balaoTimer);window._balaoTimer=setTimeout(fecharBalaoNova,7000);}
 async function verificarInbox(){if(!sbUser)return;
- const vistos=idsAvisados();let mudou=false;
+ const vistos=idsAvisados();let mudou=false;const primeiraVez=vistos.length===0;
  try{const rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__compartilhar__)&select=*&order=criado_em.desc&limit=60')||[];
   for(const r of (Array.isArray(rows)?rows:[]).slice().reverse()){
    if(vistos.includes(r.id))continue;
    let d=null;try{d=JSON.parse(r.texto||'{}');}catch(e){}
-   if(!d||d.deId===meuId()){marcarAvisado(r.id);continue;}
+   if(primeiraVez||!d||d.deId===meuId()){marcarAvisado(r.id);continue;}
    if(r.titulo==='__compartilhar__'&&d.paraId===meuId()){
     marcarAvisado(r.id);mudou=true;
     notificar('🎵 '+(d.deNome||'Um integrante')+' encaminhou uma música pra você',
      'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+",false,'vocal')");}
-   else if(r.titulo==='__chat__'&&((d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId()||(d.compartilhamento&&d.paraId==='todos'))){
+   else if(r.titulo==='__chat__'&&(d.paraId==='todos'||d.paraId===meuId())){
     marcarAvisado(r.id);mudou=true;
+    const relevante=(d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId()||(d.compartilhamento&&d.paraId==='todos');
     if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
-    else{chatNaoLidas++;if(chatAberto)desenharChatFab();
-     notificar('💬 '+(d.deNome||'Integrante')+(d.compartilhamento?' compartilhou uma música no chat':d.todos?' marcou todos no chat':' te marcou no chat'),
+    else{chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();
+     if(relevante)notificar('💬 '+(d.deNome||'Integrante')+(d.compartilhamento?' compartilhou uma música no chat':d.todos?' marcou todos no chat':' te marcou no chat'),
       d.texto||'','abrirChat()');}}
    else marcarAvisado(r.id);
   }}catch(e){}
+ if(await carregarAvisosDB()&&atual===null&&['inicio','avisos'].includes(aba))render();
  return mudou;}
 (function(){if(!sbUser)return;const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
 try{history.replaceState({louvor:'home'},'');}catch(e){}
