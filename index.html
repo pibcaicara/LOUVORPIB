@@ -1,46 +1,81 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Louvor PIB no Caiçara</title><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a1120">
+<meta name="theme-color" content="#241055">
 <style>
-:root{--bg:#0a1120;--card:#111c33;--card2:#16233f;--text:#f2f5fb;--muted:#9fb0cc;--accent:#f5a623;--border:#24365c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:19px}
-body.tema-claro{--bg:#f4f6fb;--card:#ffffff;--card2:#eef2f9;--text:#14213d;--muted:#5a6b8c;--border:#d5deee}
-.wrap{max-width:560px;margin:0 auto;padding:14px 14px 110px}
-header.top{position:sticky;top:0;z-index:50;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 0 12px}
-header.top strong{font-size:19px}header.top small{color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin:0 0 12px}
-input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:18px;margin:5px 0 12px}
-button,.btn{display:inline-block;border:none;border-radius:12px;padding:13px 18px;font-size:18px;font-weight:700;cursor:pointer;background:#0d0d10;color:#fff;border:1px solid #2a2a30;text-decoration:none;font-family:inherit}
-body.tema-claro button,body.tema-claro .btn{background:#14141a}
-.btn2,button.btn2{background:var(--card2);color:var(--text);border:1px solid var(--border)}
-.btn-destaque{background:var(--accent)!important;color:#1a1206!important;border:none!important}
-.item{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
-.num{background:var(--accent);color:#161006;font-weight:900;border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:19px}
-.item b{font-size:19px}.sub{color:var(--muted);font-size:15px}.tom{background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:14px;font-weight:700}
-iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#000}
-pre{white-space:pre-wrap;font-family:inherit;font-size:20px;line-height:1.55}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
-label{font-size:15px;color:var(--muted)}
-.check{display:flex;gap:10px;align-items:center;padding:8px 0}.check input{width:auto;transform:scale(1.4)}
-h2{font-size:24px}h3{font-size:20px}
-.menu-fundo{position:fixed;left:0;right:0;top:64px;bottom:0;background:rgba(0,0,0,.55);z-index:70}
-.menu-lateral{width:68%;max-width:270px;max-height:100%;background:var(--card);padding:12px;overflow-y:auto;border-radius:0 0 18px 0;animation:menuEntra .28s ease-out}
-@keyframes menuEntra{from{transform:translateX(-100%)}to{transform:translateX(0)}}
-.menu-item{width:100%;text-align:left;margin-bottom:8px;padding:14px 12px;font-size:18px;opacity:0;animation:itemEntra .35s ease-out forwards;background:var(--card2);color:var(--text);border:1px solid var(--border)}
-.menu-item.on{background:var(--accent);color:#1a1206}
-@keyframes itemEntra{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
-.foto-anel{display:block;width:90px;height:90px;margin:0 auto 6px;border-radius:50%;padding:3px;background:#8a94a6}
-.foto-anel.pendente{background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)}
-.foto-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid var(--card)}
-.foto-iniciais{display:flex;width:100%;height:100%;border-radius:50%;background:var(--card2);align-items:center;justify-content:center;font-size:30px;font-weight:900;border:3px solid var(--card)}
-.botao-grande{width:100%;text-align:left;padding:20px 16px;font-size:21px;margin-bottom:12px;border-radius:16px;background:var(--card2);color:var(--text);border:1px solid var(--border)}
-.botao-grande small{display:block;color:var(--muted);font-size:15px;font-weight:400;margin-top:3px}
-.voltar{position:fixed;left:14px;bottom:18px;z-index:85;width:52px;height:52px;border-radius:50%;background:#ffffff;color:#0a1120;border:2px solid #0a1120;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);padding:0}
+:root{--bg:#0d0a1f;--bg2:#171233;--card:rgba(255,255,255,.055);--card-solid:#1c1740;--card2:rgba(255,255,255,.09);--text:#f6f3ff;--muted:#b3a9d9;--gold:#f2c14e;--gold2:#ffdf8e;--roxo:#7c4dff;--roxo2:#b388ff;--border:rgba(255,255,255,.12);--sombra:0 14px 34px rgba(0,0,0,.42);--grad:linear-gradient(135deg,#7c4dff 0%,#5e35b1 55%,#311b92 100%);--grad-ouro:linear-gradient(135deg,#ffdf8e,#f2c14e 55%,#d99a1f)}
+body.tema-claro{--bg:#f5f2ff;--bg2:#ece5ff;--card:#ffffff;--card-solid:#ffffff;--card2:#f1ebff;--text:#221447;--muted:#6d5f96;--border:rgba(94,53,177,.14);--sombra:0 14px 30px rgba(80,50,160,.14)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;font-size:18px;line-height:1.45;background:radial-gradient(900px 480px at 85% -10%,rgba(124,77,255,.42),transparent 60%),radial-gradient(700px 420px at -15% 22%,rgba(242,193,78,.20),transparent 60%),linear-gradient(180deg,var(--bg2),var(--bg) 340px);background-attachment:fixed;min-height:100vh}
+body.tema-claro{background:radial-gradient(900px 480px at 85% -10%,rgba(124,77,255,.22),transparent 60%),radial-gradient(700px 420px at -15% 22%,rgba(242,193,78,.28),transparent 60%),linear-gradient(180deg,#ffffff,var(--bg) 340px);background-attachment:fixed}
+.wrap{max-width:580px;margin:0 auto;padding:16px 16px 120px}
+header.top{position:sticky;top:10px;z-index:50;display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:18px;background:rgba(24,17,58,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:22px;box-shadow:var(--sombra)}
+body.tema-claro header.top{background:rgba(255,255,255,.82)}
+header.top strong{font-size:19px;letter-spacing:.2px;background:linear-gradient(90deg,var(--text),var(--gold2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body.tema-claro header.top strong{background:linear-gradient(90deg,#311b92,#7c4dff);-webkit-background-clip:text;background-clip:text}
+header.top small{color:var(--muted);font-size:13.5px;letter-spacing:1.6px;text-transform:uppercase}
+.botao-menu{width:46px;height:46px;border-radius:15px;font-size:20px;padding:0;flex:none}
+@keyframes sobe{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#app>*{animation:sobe .45s cubic-bezier(.22,.9,.3,1) both}
+#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(5){animation-delay:.2s}#app>*:nth-child(6){animation-delay:.25s}
+.card{background:var(--card);border:1px solid var(--border);border-radius:22px;padding:20px;margin:0 0 14px;box-shadow:var(--sombra);backdrop-filter:blur(8px)}
+.card h3{margin-top:0}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:30px 24px 26px;margin:0 0 18px;color:#fff;background:radial-gradient(420px 220px at 90% -20%,rgba(255,223,142,.55),transparent 60%),radial-gradient(360px 260px at -10% 110%,rgba(255,105,180,.35),transparent 60%),linear-gradient(135deg,#8e5bff 0%,#5e35b1 52%,#241055 100%);box-shadow:0 22px 44px rgba(60,25,150,.5);animation:sobe .5s cubic-bezier(.22,.9,.3,1) both}
+.hero::after{content:'♪ ♫ ♪';position:absolute;right:14px;bottom:2px;font-size:54px;letter-spacing:8px;color:rgba(255,255,255,.14);font-weight:900;pointer-events:none}
+.hero .kicker{font-size:12.5px;letter-spacing:2.6px;text-transform:uppercase;color:var(--gold2);font-weight:800}
+.hero h1{margin:6px 0 4px;font-size:31px;line-height:1.12;font-weight:900;letter-spacing:-.4px}
+.hero p{margin:0;color:rgba(255,255,255,.85);font-size:16px;text-transform:capitalize}
+.secao{font-size:14px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:800;margin:22px 4px 10px}
+input,select,textarea{width:100%;padding:15px 16px;border-radius:16px;border:1.5px solid var(--border);background:var(--card2);color:var(--text);font-size:17px;margin:5px 0 14px;font-family:inherit;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--roxo2);box-shadow:0 0 0 4px rgba(124,77,255,.25)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+select option{color:#221447}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;border-radius:16px;padding:14px 20px;font-size:17px;font-weight:800;cursor:pointer;background:var(--grad);color:#fff;text-decoration:none;font-family:inherit;box-shadow:0 10px 22px rgba(94,53,177,.4);transition:transform .15s,box-shadow .15s,filter .15s}
+button:active,.btn:active{transform:scale(.96)}
+.btn2,button.btn2{background:var(--card2);color:var(--text);border:1px solid var(--border);box-shadow:none}
+.btn-destaque{background:var(--grad-ouro)!important;color:#3a2703!important;box-shadow:0 10px 24px rgba(242,193,78,.42)!important}
+.item{display:flex;gap:15px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:15px 16px;margin:0 0 11px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.22);transition:transform .16s,border-color .16s;animation:sobe .4s cubic-bezier(.22,.9,.3,1) both}
+body.tema-claro .item{box-shadow:0 8px 20px rgba(80,50,160,.10)}
+.item:active{transform:scale(.978);border-color:rgba(242,193,78,.65)}
+.item .seta{color:var(--muted);font-size:20px;font-weight:900}
+.num{flex:none;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;background:var(--grad);box-shadow:0 8px 18px rgba(94,53,177,.5),inset 0 0 0 2px rgba(255,255,255,.28)}
+.item b{font-size:18.5px;letter-spacing:-.2px}
+.sub{color:var(--muted);font-size:14.5px}
+.tom{display:inline-block;background:rgba(242,193,78,.16);color:var(--gold);border:1px solid rgba(242,193,78,.5);border-radius:99px;padding:2px 11px;font-size:13.5px;font-weight:800;vertical-align:2px}
+body.tema-claro .tom{color:#9a6a00}
+.video-moldura{border-radius:22px;padding:6px;background:linear-gradient(135deg,rgba(242,193,78,.75),rgba(124,77,255,.75));box-shadow:0 18px 36px rgba(0,0,0,.45);margin:14px 0}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:17px;background:#000;display:block}
+pre{white-space:pre-wrap;font-family:inherit;font-size:19.5px;line-height:1.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+label{font-size:14.5px;color:var(--muted);font-weight:700;letter-spacing:.3px}
+.check{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card2);margin-bottom:8px;cursor:pointer}
+.check input{width:21px;height:21px;margin:0;accent-color:#7c4dff;flex:none}
+h2{font-size:27px;font-weight:900;letter-spacing:-.5px;margin:6px 2px 16px}
+h3{font-size:20px;font-weight:850}
+.menu-fundo{position:fixed;inset:0;background:rgba(8,4,28,.6);backdrop-filter:blur(4px);z-index:70;animation:fade .25s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.menu-lateral{width:76%;max-width:300px;height:100%;background:linear-gradient(180deg,#241657,#150e38);padding:26px 18px 20px;overflow-y:auto;border-radius:0 30px 30px 0;box-shadow:24px 0 50px rgba(0,0,0,.5);animation:menuEntra .34s cubic-bezier(.22,.9,.3,1)}
+body.tema-claro .menu-lateral{background:linear-gradient(180deg,#ffffff,#efe8ff)}
+@keyframes menuEntra{from{transform:translateX(-104%)}to{transform:translateX(0)}}
+.menu-item{width:100%;justify-content:flex-start;text-align:left;margin-bottom:9px;padding:16px 17px;font-size:18px;border-radius:17px;opacity:0;animation:itemEntra .4s cubic-bezier(.22,.9,.3,1) forwards;background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--border);box-shadow:none}
+body.tema-claro .menu-item{background:#fff}
+.menu-item.on{background:var(--grad-ouro);color:#3a2703;border:none;box-shadow:0 10px 22px rgba(242,193,78,.4)}
+@keyframes itemEntra{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
+.foto-anel{display:block;width:96px;height:96px;margin:0 auto 10px;border-radius:50%;padding:3.5px;background:linear-gradient(45deg,#8a94a6,#c3cad9);box-shadow:0 14px 28px rgba(0,0,0,.4)}
+.foto-anel.pendente{background:linear-gradient(45deg,#ffdf8e,#f2c14e,#d62976,#7c4dff)}
+.foto-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid #241657}
+.foto-iniciais{display:flex;width:100%;height:100%;border-radius:50%;background:var(--grad);color:#fff;align-items:center;justify-content:center;font-size:32px;font-weight:900;border:3px solid #241657}
+.botao-grande{width:100%;text-align:left;justify-content:flex-start;padding:20px 18px;font-size:20px;margin-bottom:12px;border-radius:20px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:var(--sombra)}
+.botao-grande small{display:block;color:var(--muted);font-size:14.5px;font-weight:500;margin-top:3px}
+.voltar{position:fixed;left:16px;bottom:20px;z-index:85;width:56px;height:56px;border-radius:50%;background:linear-gradient(145deg,#ffffff,#e9e2ff);color:#311b92;border:none;font-size:23px;font-weight:900;cursor:pointer;box-shadow:0 14px 30px rgba(0,0,0,.5);padding:0;transition:transform .15s}
+.voltar:active{transform:scale(.92)}
+.detalhe-cabeca{text-align:left}
+.detalhe-cabeca h2{margin:12px 0 4px;font-size:30px}
 </style></head><body>
 <div class="wrap">
 <header class="top">
-<button class="btn2" style="font-size:20px;padding:6px 12px" onclick="abrirMenu()">☰</button>
+<button class="btn2 botao-menu" onclick="abrirMenu()">☰</button>
 <div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
 <div id="menu"></div>
@@ -146,18 +181,16 @@ function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><
  ${h>=5&&h<12?`<p>${esc(msgManha())}</p>`:''}
  <div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Ativar notificações</button>
  <button class="btn2" onclick="sairConta()">Sair</button></div></div>`;}
-function verInicio(){const e=escalas();const h=new Date().getHours();
- $('app').innerHTML=`<h3 style="font-size:22px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}! 🙏</h3>
- <p class="sub" style="text-transform:capitalize">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>`
- +(sbUser&&h>=5&&h<12?`<div class="card" style="border:2px solid var(--accent)"><strong>🌅 Lembrete da manhã</strong><p>${esc(msgManha())}</p></div>`:'')
+function verInicio(){const e=escalas();const dia=Math.floor(Date.now()/864e5);
+ const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
+ $('app').innerHTML=`<div class="hero"><div class="kicker">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p></div>`
+ +(e.length?`<p class="secao">📅 Próxima escala</p><div class="card" onclick="ir('escalas')" style="cursor:pointer"><b style="font-size:22px">${esc(e[0].culto)}</b><br><span class="sub">📅 ${esc(e[0].data)} · ${(e[0].musicas||[]).length} músicas</span>${(e[0].musicas||[]).slice(0,3).map(n=>MUSICAS[n]?`<div class="sub" style="margin-top:5px">🎵 ${n+1}. ${esc(MUSICAS[n].nome)}${MUSICAS[n].tom?' · Tom '+esc(MUSICAS[n].tom):''}</div>`:'').join('')}</div>`
+  :`<p class="secao">📅 Próxima escala</p><div class="card"><span class="sub">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</span></div>`)
+ +(avisosDB.length?`<p class="secao">📣 Aviso recente</p><div class="card" onclick="ir('avisos')" style="cursor:pointer"><b>${esc(avisosDB[0].titulo)}</b>${avisosDB[0].texto?`<br><span class="sub">${esc(avisosDB[0].texto)}</span>`:''}</div>`:'')
  +(!sbUser?cardConta():'')
- +`<button class="botao-grande" onclick="ir('escalas')">📅 Escalas<small>${e.length?esc(e[0].culto)+' · '+esc(e[0].data):'Nenhuma escala ainda'}</small></button>
- <button class="botao-grande" onclick="ir('cifras')">🎸 Cifras<small>${MUSICAS.length} músicas · cifra e letra</small></button>
- <button class="botao-grande" onclick="ir('vocal')">🎤 Vocal<small>${MUSICAS.length} músicas · vídeo e link</small></button>
- <button class="botao-grande" onclick="ir('avisos')">📣 Avisos<small>${avisosDB.length?esc(avisosDB[0].titulo):'Nenhum aviso'}</small></button>
- <button class="botao-grande" onclick="ir('conta')">👤 Conta<small>${sbUser?esc(perfil?perfil.nome:''):'Entrar / criar conta'}</small></button>
- <button class="botao-grande" onclick="ir('lider')">👑 Líder<small>Escala, música nova e aviso</small></button>
- <div class="card"><span class="sub">Cifra, letra e tom abrem sem internet depois da primeira abertura.</span></div>`;}
+ +`<p class="secao">⭐ Músicas em destaque</p>`
+ +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div><span class="seta">›</span></div>`}).join('')
+ +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório · cifra, letra e tom abrem sem internet</span></div>`;}
 function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
  :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
@@ -241,12 +274,12 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  const lista=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||String(i+1)===q||norm(m.nome+' '+m.artista).includes(q));
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span>
  <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div>
- <span>${tipo==='cifras'?'🎸':'▶️'}</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
+ <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
 function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);$('voltar').style.display='block';const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
- $('app').innerHTML=`<div class="card"><span class="num">${i+1}</span><h2 style="margin:10px 0 4px">${esc(m.nome)}</h2>
+ $('app').innerHTML=`<div class="card detalhe-cabeca"><span class="num">${i+1}</span><h2>${esc(m.nome)}</h2>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}
- ${vid?`<p><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></p>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
+ ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
  <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  <button class="btn2" onclick="copiar(${i})">📋 Copiar</button>
