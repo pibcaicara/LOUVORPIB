@@ -82,7 +82,7 @@ body.tema-claro .menu-item{background:#fff}
 .story-palco>img{width:100%;height:100%;object-fit:cover;display:block}
 .story-topo{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 26px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);color:#fff}
 .story-barra{height:3.5px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;margin-bottom:12px}
-.story-barra i{display:block;height:100%;width:0;background:#fff;border-radius:99px;animation:storyTempo 7s linear forwards}
+.story-barra i{display:block;height:100%;width:0;background:#fff;border-radius:99px;animation:storyTempo 6s linear forwards}
 @keyframes storyTempo{from{width:0}to{width:100%}}
 .story-cabeca{display:flex;align-items:center;gap:10px}
 .story-cabeca img,.story-cabeca .story-ini{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;font-size:14px;flex:none}
@@ -162,7 +162,7 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .chat-fab{position:relative;width:62px;height:62px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 16px 36px rgba(0,0,0,.5)}
 .chat-fab .badge{position:absolute;top:-4px;right:-4px;background:#e53935;color:#fff;font-size:13px;font-weight:900;min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
 .chat-fab-fechar{position:absolute;top:-10px;left:-10px;width:26px;height:26px;border-radius:50%;padding:0;font-size:13px;background:#333;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.4)}
-#chatJanela{position:fixed;right:12px;bottom:12px;z-index:395;width:min(94vw,430px);height:min(78vh,640px);display:none;flex-direction:column;background:var(--card-solid);border:1px solid var(--border);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+#chatJanela{position:fixed;right:12px;bottom:12px;z-index:395;width:min(94vw,430px);height:min(78dvh,640px);display:none;flex-direction:column;background:var(--chat-fundo,var(--card-solid));font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif;border:1px solid var(--border);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
 .chat-topo{display:flex;align-items:center;gap:8px;padding:14px 16px;background:var(--grad);color:#fff}
 .chat-topo b{flex:1;font-size:18px}
 .chat-topo button{padding:6px 12px;font-size:15px;border-radius:12px}
@@ -170,12 +170,13 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .chat-conversas::-webkit-scrollbar{display:none}
 .chat-chip{flex:0 0 auto;padding:8px 14px;font-size:15px;border-radius:999px;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none}
 .chat-chip.on{background:var(--grad-ouro);color:#3a2703;border-color:transparent;font-weight:800}
-.chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
-.chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--card2);align-self:flex-start;word-break:break-word;white-space:pre-line}
-.chat-msg.minha{align-self:flex-end;background:var(--grad);color:#fff}
-.chat-msg small{display:block;font-size:12.5px;opacity:.75;margin-bottom:2px;font-weight:700}
-.chat-msg .mencao{color:var(--gold);font-weight:900}
-.chat-msg.minha .mencao{color:var(--gold2)}
+.chat-msgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:8px}
+.chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff);align-self:flex-start;word-break:break-word;white-space:pre-line;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif}
+.chat-msg.minha{align-self:flex-end}
+.chat-msg small.chat-nome{display:block;font-size:13px;margin-bottom:3px;font-weight:800}
+.chat-msg small.chat-nome .arroba{font-weight:700;opacity:.85}
+.chat-apagar{display:block;margin:7px 0 0 auto;padding:4px 10px;font-size:12.5px;border-radius:99px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.65;box-shadow:none}
+.chat-msg .mencao{color:inherit;font-weight:900;text-decoration:underline}
 .chat-mencoes{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
 .chat-mencoes::-webkit-scrollbar{display:none}
 .chat-enviar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
@@ -234,9 +235,17 @@ function aplicarPrefs(){const r=document.documentElement.style;
  r.setProperty('--roxo',c);
  document.body.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;
  if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');
- if(prefs.corFundo){r.setProperty('--bg',prefs.corFundo);r.setProperty('--bg2',prefs.corFundo);document.body.style.background=prefs.corFundo;}else{r.removeProperty('--bg');r.removeProperty('--bg2');document.body.style.background='';}}
+ if(prefs.corFundo){r.setProperty('--bg',prefs.corFundo);r.setProperty('--bg2',prefs.corFundo);document.body.style.background=prefs.corFundo;}else{r.removeProperty('--bg');r.removeProperty('--bg2');document.body.style.background='';}
+ /* Chat sem cor: letra padrao branca; fundo claro/branco -> letra preta */
+ let fundoClaro=tema==='claro';
+ const hex=(prefs.corFundo||'').match(/^#([0-9a-f]{6})$/i);
+ if(hex){const n=parseInt(hex[1],16),lum=(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255;fundoClaro=lum>0.6;}
+ if(prefs.corFundo)r.setProperty('--chat-fundo',prefs.corFundo);else r.removeProperty('--chat-fundo');
+ r.setProperty('--chat-texto',fundoClaro?'#111111':'#ffffff');
+ r.setProperty('--chat-bolha',fundoClaro?'rgba(0,0,0,.06)':'rgba(255,255,255,.08)');}
 if(!['inicio','escalas','cifras','vocal','avisos','conta','config','lider'].includes(aba)||aba==='escalas')aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
+let sbRefresh=localStorage.getItem('louvor-refresh')||null;
 let sbUser=null,perfil=null;
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
 let escalasDB=null,avisosDB=[];
@@ -273,11 +282,20 @@ const msgManha=()=>{const d=new Date();const dia=Math.floor((d-new Date(d.getFul
  return MSG_MANHA[dia%MSG_MANHA.length].replace('{nome}',primeiroNome()||'irmão(ã)').replace('{ed}',edificado());};
 async function sbAuth(path,body){const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',
  headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
-async function sbFetch(path,opts){opts=opts||{};opts.headers=Object.assign({'apikey':SB_KEY,
- 'Authorization':'Bearer '+(sbToken||SB_KEY),'Content-Type':'application/json','Prefer':'return=representation'},opts.headers||{});
- const r=await fetch(SB_URL+'/rest/v1/'+path,opts);const d=r.status===204?null:await r.json().catch(()=>null);
- if(!r.ok)throw new Error((d&&d.message)||('HTTP '+r.status));return d;}
+async function sbFetch(path,opts){opts=opts||{};
+ const tentar=async()=>{const o=Object.assign({},opts,{headers:Object.assign({'apikey':SB_KEY,
+  'Authorization':'Bearer '+(sbToken||SB_KEY),'Content-Type':'application/json','Prefer':'return=representation'},opts.headers||{})});
+  const r=await fetch(SB_URL+'/rest/v1/'+path,o);
+  const d=r.status===204?null:await r.json().catch(()=>null);return{r,d};};
+ let {r,d}=await tentar();
+ if(r.status===401&&sbRefresh){ /* token de acesso expira (~1h): renova e tenta de novo */
+  try{const nd=await sbAuth('token?grant_type=refresh_token',{refresh_token:sbRefresh});
+   if(nd&&nd.access_token){sbToken=nd.access_token;if(nd.refresh_token)sbRefresh=nd.refresh_token;
+    guardarSessao();({r,d}=await tentar());}}catch(e){}}
+ if(!r.ok){const erro=new Error((d&&d.message)||('HTTP '+r.status));erro.status=r.status;throw erro;}
+ return d;}
 function guardarSessao(){if(sbToken)localStorage.setItem('louvor-token',sbToken);
+ if(sbRefresh)localStorage.setItem('louvor-refresh',sbRefresh);
  if(sbUser)localStorage.setItem('louvor-user',JSON.stringify(sbUser));
  if(perfil)localStorage.setItem('louvor-perfil',JSON.stringify(perfil));}
 async function carregarPerfil(){if(!sbUser)return;
@@ -367,11 +385,12 @@ function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="b
  ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n},false,'vocal')"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
 
-/* Stories: foto do momento, 24h, tela cheia em retrato por 7 segundos.
+/* Stories: foto do momento, 20h, tela cheia em retrato por 6 segundos (segurar pausa).
    Gravado em louvor_avisos (titulo __story__, texto JSON com foto reduzida). */
 let storiesCache=[],storiesCarregando=false,storiesUltimaBusca=0,storyTimer=null,storyLista=[],storyIdx=0;
-const STORY_LIMITE=360000; /* caracteres do base64 (~270KB) */
-const storyVivo=st=>st&&st.img&&String(st.img).startsWith('data:image/')&&(Date.now()-(st.ts||0))<864e5;
+let storyRestante=6000,storyComecouEm=0,storyPausado=false;
+const STORY_LIMITE=160000; /* caracteres do base64 (~120KB) */
+const storyVivo=st=>st&&st.img&&String(st.img).startsWith('data:image/')&&(Date.now()-(st.ts||0))<20*3600e3;
 function storiesValidos(lista){const porId={};
  (lista||[]).forEach(st=>{if(!storyVivo(st))return;const id=st.id||st.nome;
   if(!porId[id]||st.ts>porId[id].ts)porId[id]=st;});
@@ -464,20 +483,30 @@ async function postarFotoTiradaStory(){if(!storyFotoTirada)return;
  const ok=await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height);
  if(ok)fecharCameraStory();}
 async function publicarStory(fonte,largura,altura){
- const escala=Math.min(1,720/largura,1080/altura);
- const cv=document.createElement('canvas');
- cv.width=Math.max(1,Math.round(largura*escala));cv.height=Math.max(1,Math.round(altura*escala));
- cv.getContext('2d').drawImage(fonte,0,0,cv.width,cv.height);
- let img='';
- for(const q of [0.72,0.6,0.48,0.36,0.28]){img=cv.toDataURL('image/jpeg',q);
-  if(img.length<=STORY_LIMITE)break;}
- if(img.length>STORY_LIMITE){alert('Essa foto ficou grande demais pro story. Tente outra foto. 📷');return false;}
- const st={id:sbUser.id,nome:perfil.nome||'',apelido:perfil.apelido||'',img,ts:Date.now()};
- try{await sbFetch('louvor_avisos',{method:'POST',
-   body:JSON.stringify({titulo:'__story__',texto:JSON.stringify(st)})});}
- catch(e){alert('Não consegui postar o story agora. Confira a internet e tente de novo.');return false;}
- storiesCache=storiesValidos([st].concat(storiesCache));
- atualizarStoriesHome();abrirStory(st.id);return true;}
+ /* Foto bem reduzida; se o banco recusar, tenta de novo menor ainda */
+ const tentativas=[[540,960,STORY_LIMITE],[420,750,110000],[320,570,75000]];
+ let ultimoErro=null;
+ for(const [maxL,maxA,limite] of tentativas){
+  const escala=Math.min(1,maxL/largura,maxA/altura);
+  const cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(largura*escala));cv.height=Math.max(1,Math.round(altura*escala));
+  cv.getContext('2d').drawImage(fonte,0,0,cv.width,cv.height);
+  let img='';
+  for(const q of [0.68,0.55,0.42,0.32,0.24]){img=cv.toDataURL('image/jpeg',q);
+   if(img.length<=limite)break;}
+  if(img.length>limite)continue;
+  const st={id:sbUser.id,nome:perfil.nome||'',apelido:perfil.apelido||'',img,ts:Date.now()};
+  try{await sbFetch('louvor_avisos',{method:'POST',
+    body:JSON.stringify({titulo:'__story__',texto:JSON.stringify(st)})});
+   storiesCache=storiesValidos([st].concat(storiesCache));
+   atualizarStoriesHome();abrirStory(st.id);return true;}
+  catch(e){ultimoErro=e;}
+ }
+ const msg=(ultimoErro&&ultimoErro.message)||'';
+ if(/jwt|token|row-level security|401/i.test(msg)||(ultimoErro&&ultimoErro.status===401))
+  alert('Não consegui postar o story: sua sessão expirou. Saia da conta e entre de novo uma vez, depois poste. 🙏');
+ else alert('Não consegui postar o story agora'+(msg?' ('+msg+')':'')+'. Confira a internet e tente de novo. A foto já vai bem reduzida. 📷');
+ return false;}
 function postarStory(input){const arq=input.files&&input.files[0];input.value='';if(!arq)return;
  if(!arq.type||!arq.type.startsWith('image/')){alert('Story é só foto. 📷');return;}
  const leitor=new FileReader();
@@ -502,13 +531,38 @@ function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)
   <button class="story-lado" style="left:0" onclick="storyAnterior()" aria-label="Anterior"></button>
   <button class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button></div>`;
  document.body.appendChild(d);
- storyTimer=setTimeout(storyProximo,7000);}
+ storyRestante=6000;storyPausado=false;ligarPausaStory(d);retomarStory();}
+function ligarPausaStory(d){const palco=d.querySelector('.story-palco');if(!palco)return;
+ let apertouEm=0;
+ const segurar=e=>{if(e.target.closest('.story-fechar'))return;apertouEm=Date.now();pausarStory();};
+ const soltar=()=>retomarStory();
+ palco.addEventListener('pointerdown',segurar);
+ palco.addEventListener('pointerup',soltar);
+ palco.addEventListener('pointercancel',soltar);
+ palco.addEventListener('pointerleave',soltar);
+ /* segurar nao pode virar toque de avancar/voltar ao soltar */
+ palco.addEventListener('click',e=>{if(Date.now()-apertouEm>350&&e.target.closest('.story-lado')){
+   e.preventDefault();e.stopPropagation();}},true);}
+function pausarStory(){if(storyPausado||!$('storyViewer'))return;storyPausado=true;
+ if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+ storyRestante=Math.max(0,storyRestante-(Date.now()-storyComecouEm));
+ const barra=document.querySelector('.story-barra i');
+ if(barra)barra.style.animationPlayState='paused';}
+function retomarStory(){if(!$('storyViewer'))return;storyPausado=false;
+ const barra=document.querySelector('.story-barra i');
+ if(barra)barra.style.animationPlayState='running';
+ storyComecouEm=Date.now();
+ if(storyTimer)clearTimeout(storyTimer);
+ storyTimer=setTimeout(storyProximo,storyRestante);}
 function storyProximo(){if(storyIdx<storyLista.length-1){storyIdx++;desenharStory();}
  else fecharStory();}
 function storyAnterior(){if(storyIdx>0){storyIdx--;desenharStory();}}
 function fecharStory(semAtualizar){if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+ storyPausado=false;
  const v=$('storyViewer');if(v)v.remove();
- if(!semAtualizar)atualizarStoriesHome();}
+ if(semAtualizar)return;
+ if(aba!=='inicio'||atual!==null)irInicio(); /* fim do story: volta pra Home/feed */
+ else atualizarStoriesHome();}
 function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
  const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
  $('app').innerHTML=`<div class="hero"><img class="hero-logo" src="logo-pib.png" alt="PIB no Caiçara"><div class="kicker" style="margin-top:10px">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>${estacaoAtual().rotulo?`<span class="estacao">${estacaoAtual().enfeite} ${estacaoAtual().rotulo}</span>`:''}</div>`
@@ -714,19 +768,19 @@ async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cad
  try{let d=await sbAuth('signup',{email,password:senha});
   if(!d.access_token)d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('Não deu pra criar a conta: '+((d&&(d.msg||d.message))||'tente de novo'));return;}
-  sbToken=d.access_token;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
+  sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;perfil={id:sbUser.id,nome,apelido,genero,funcao};guardarSessao();
   await gravarPerfilBanco(perfil);
   ir('inicio');carregarBanco();pedirNotificacoesCadastro();
  }catch(e){alert('Sem conexão pra criar a conta. Tente com internet.');}}
 async function fazerLogin(){const email=$('loginEmail').value.trim(),senha=$('loginSenha').value;
  try{const d=await sbAuth('token?grant_type=password',{email,password:senha});
   if(!d.access_token){alert('E-mail ou senha incorretos.');return;}
-  sbToken=d.access_token;sbUser=d.user;guardarSessao();await carregarPerfil();
+  sbToken=d.access_token;sbRefresh=d.refresh_token||sbRefresh;sbUser=d.user;guardarSessao();await carregarPerfil();
   if(!perfil)perfil={id:sbUser.id,nome:email.split('@')[0],genero:'irmao',funcao:''};
   guardarSessao();ir('inicio');carregarBanco();
  }catch(e){alert('Sem conexão pra entrar. Tente com internet.');}}
-function sairConta(){sbToken=null;sbUser=null;perfil=null;
- localStorage.removeItem('louvor-token');localStorage.removeItem('louvor-user');localStorage.removeItem('louvor-perfil');
+function sairConta(){sbToken=null;sbRefresh=null;sbUser=null;perfil=null;
+ localStorage.removeItem('louvor-token');localStorage.removeItem('louvor-refresh');localStorage.removeItem('louvor-user');localStorage.removeItem('louvor-perfil');
  ir('inicio');}
 async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('Notification' in window)){alert('Este aparelho não suporta notificações.');return;}
  const perm=await Notification.requestPermission();
@@ -911,10 +965,11 @@ async function compartilhar(i){
 async function compartilharNoChat(i){fecharOverlay();chatMusicaPendente=i;await abrirChat();}
 function cancelarMusicaChat(){chatMusicaPendente=null;desenharChat();}
 async function enviarMusicaChat(){if(chatMusicaPendente===null)return;const i=chatMusicaPendente;
- const msg={deId:meuId(),deNome:meuNomeChat(),paraId:chatConversa,texto:'🎵 '+textoMusica(i),
+ const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,texto:'🎵 '+textoMusica(i),
   musica:i,mencoes:[],todos:false,lider:!!lider,ts:Date.now()};
  let noBanco=false;
- try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});noBanco=true;}catch(e){}
+ try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
+  if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(e){}
  if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
  chatMsgs.push(msg);chatMusicaPendente=null;desenharChat();
  if(!noBanco)alert('Música salva neste aparelho (banco não respondeu agora).');}
@@ -1062,12 +1117,25 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
 let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null,chatMusicaPendente=null;
 const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
 const meuNomeChat=()=>nomeExibicao(perfil)||'Integrante';
+const meuApelidoChat=()=>((perfil&&perfil.apelido)||'').trim()||meuNomeChat();
+const CORES_NOME_CHAT=['#d97706','#059669','#2563eb','#db2777','#7c3aed','#dc2626','#0891b2','#65a30d','#ea580c','#4f46e5'];
+function corNomeChat(id,nome){const chave=String(id||nome||'');let h=0;
+ for(let i=0;i<chave.length;i++)h=(h*31+chave.charCodeAt(i))>>>0;
+ return CORES_NOME_CHAT[h%CORES_NOME_CHAT.length];}
+function cabecaMsgChat(m){const membro=(membrosCache||[]).find(x=>x.id===m.deId);
+ const nome=(membro&&membro.nome)||(m.deId===meuId()&&perfil&&perfil.nome)||m.deNome||'Integrante';
+ const apelido=m.deApelido||(membro&&membro.apelido)||m.deNome||nome.split(' ')[0];
+ return `<small class="chat-nome" style="color:${corNomeChat(m.deId,apelido)}">${esc(nome)} <span class="arroba">@${esc(String(apelido).replace(/^@/,''))}</span>${m.lider?' 👑':''}</small>`;}
 function chatLocal(){try{return JSON.parse(localStorage.getItem('louvor-chat-local')||'[]');}catch(e){return[];}}
 async function carregarChat(){let rows=[];
- try{rows=await sbFetch('louvor_avisos?titulo=eq.__chat__&select=*&order=criado_em.asc&limit=300')||[];}catch(e){}
- const doBanco=(Array.isArray(rows)?rows:[]).map(r=>{try{const d=JSON.parse(r.texto||'{}');d._id=r.id;return d;}catch(e){return null;}}).filter(Boolean);
+ try{rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__chat_apagar__)&select=*&order=criado_em.asc&limit=400')||[];}catch(e){}
+ const apagadas=[];
+ const doBanco=(Array.isArray(rows)?rows:[]).map(r=>{try{const d=JSON.parse(r.texto||'{}');
+  if(r.titulo==='__chat_apagar__'){apagadas.push(d);return null;}
+  d._id=r.id;return d;}catch(e){return null;}}).filter(Boolean);
+ const foiApagada=m=>apagadas.some(a=>a.alvoTs===m.ts&&a.alvoDeId===m.deId&&a.deId===m.deId);
  chatMsgs=doBanco.concat(chatLocal().filter(m=>!doBanco.some(b=>b.ts===m.ts&&b.deId===m.deId)))
-  .sort((a,b)=>(a.ts||0)-(b.ts||0));
+  .filter(m=>!foiApagada(m)).sort((a,b)=>(a.ts||0)-(b.ts||0));
  return chatMsgs;}
 function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
  return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
@@ -1103,24 +1171,39 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  <div class="chat-enviar"><input id="chatTexto" placeholder="${chatConversa==='todos'?'Mensagem pra todos… use @ pra marcar':'Mensagem direta…'}" onkeydown="if(event.key==='Enter')enviarChat()">
  <button class="btn-destaque" onclick="enviarChat()">Enviar</button></div>`;
  desenharChatMsgs();}
-function desenharChatMsgs(){const el=$('chatMsgs');if(!el)return;
+function desenharChatMsgs(forcarFim){const el=$('chatMsgs');if(!el)return;
+ const estavaNoFim=!el.innerHTML||(el.scrollHeight-el.scrollTop-el.clientHeight<90);
+ const topoAntes=el.scrollTop;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal')">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}</div>`).join(''):'';
- el.scrollTop=el.scrollHeight;}
+ ${cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal')">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
+ el.scrollTop=(forcarFim||estavaNoFim)?el.scrollHeight:topoAntes;}
+async function apagarMensagemChat(ts){const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
+ if(!confirm('Apagar esta mensagem pra todos?'))return;
+ let apagou=false;
+ if(m._id){try{const r=await sbFetch('louvor_avisos?id=eq.'+m._id,{method:'DELETE'});
+   apagou=Array.isArray(r)&&r.length>0;}catch(e){}}
+ if(!apagou){try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify(
+   {titulo:'__chat_apagar__',texto:JSON.stringify({deId:meuId(),alvoDeId:m.deId,alvoTs:m.ts,ts:Date.now()})})});
+   apagou=true;}catch(e){}}
+ const locais=chatLocal().filter(x=>!(x.ts===m.ts&&x.deId===m.deId));
+ localStorage.setItem('louvor-chat-local',JSON.stringify(locais));
+ chatMsgs=chatMsgs.filter(x=>x!==m);desenharChatMsgs();
+ if(!apagou)alert('Apaguei neste aparelho, mas o banco não respondeu agora.');}
 function trocarConversa(id){chatConversa=id;desenharChat();}
 function inserirMencao(nome){const c=$('chatTexto');if(!c)return;
  c.value=(c.value?c.value.replace(/\s*$/,' '):'')+'@'+nome+' ';c.focus();}
 async function enviarChat(){const c=$('chatTexto');const texto=(c.value||'').trim();if(!texto)return;
  const membros=membrosCache||[];
  const mencoes=membros.filter(m=>[nomeExibicao(m),(m.nome||'').split(' ')[0]].some(n=>n&&new RegExp('@'+norm(n.split(' ')[0])+'\\b').test(norm(texto)))).map(m=>m.id);
- const msg={deId:meuId(),deNome:meuNomeChat(),paraId:chatConversa,texto,mencoes,
+ const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,texto,mencoes,
   todos:/@todos\b/i.test(texto)&&lider,lider:!!lider,ts:Date.now()};
  c.value='';
  let noBanco=false;
- try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});noBanco=true;}catch(e){}
+ try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
+  if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(e){}
  if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
- chatMsgs.push(msg);desenharChatMsgs();
+ chatMsgs.push(msg);desenharChatMsgs(true);
  if(!noBanco)alert('Mensagem salva neste aparelho (banco não respondeu agora).');}
 /* Avisos pra mim: menção no chat, @todos do líder, música encaminhada */
 function idsAvisados(){try{return JSON.parse(localStorage.getItem('louvor-inbox-vistos')||'[]');}catch(e){return[];}}
