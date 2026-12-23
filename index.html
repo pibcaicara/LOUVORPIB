@@ -1108,7 +1108,6 @@ function htmlLetra(i){const salvo=lerLetra(i),rasc=lerRascunhoLetra(i);
  const linha=`<div class="row"><span class="letra-acoes">${acoesLetra(i,!!texto.trim()&&!rasc)}</span>
  <span class="salvo letra-status">${esc(statusLetra(i))}</span></div>`;
  return `<div class="card letra-card" id="letraCard"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
- ${linha}
  <textarea id="letraInteira" rows="18" data-alterada="${rasc?'1':'0'}" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(texto)}</textarea>
  ${linha}</div>`;}
 function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra(texto);
@@ -1116,7 +1115,8 @@ function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra
  const descartar=lerRascunhoLetra(i)?`<button class="btn2" onclick="descartarRascunhoLetra(${i})">Descartar recebida</button>`:'';
  if(salva&&slides.length&&!lerRascunhoLetra(i))
   return `<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button> ${compartilhar}`;
- return `<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button> ${descartar} ${compartilhar}`;}
+ const pegar=!texto.trim()?`<a class="btn btn-destaque" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.vagalume.com.br/search.php?q=${encodeURIComponent(MUSICAS[i].nome+' '+(MUSICAS[i].artista||''))}">🔎 Pegar a letra agora pro app</a> `:'';
+ return `${pegar}<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button> ${descartar} ${compartilhar}`;}
 function atualizarAcoesLetra(i,salva,status){
  document.querySelectorAll('.letra-acoes').forEach(el=>{el.innerHTML=acoesLetra(i,salva);});
  if(status!==undefined)document.querySelectorAll('.letra-status').forEach(el=>{el.textContent=status;});}
