@@ -359,8 +359,9 @@ function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
  render();window.scrollTo(0,0);}
 /* Botão voltar do celular: de qualquer tela interna cai na Home/tela de início.
    Uma entrada sentinela no histórico faz o voltar virar popstate em vez de sair do app. */
-function armarVoltarCelular(){try{history.pushState({louvor:'app'},'');}catch(e){}}
-window.addEventListener('popstate',()=>{
+let voltarArmado=false;
+function armarVoltarCelular(){if(voltarArmado)return;try{history.pushState({louvor:'app'},'');voltarArmado=true;}catch(e){}}
+window.addEventListener('popstate',()=>{voltarArmado=false;
  if($('storyCamera')){fecharCameraStory();armarVoltarCelular();return;}
  if($('storyViewer')){fecharStory();armarVoltarCelular();return;}
  if(document.getElementById('tutDica')||document.body.classList.contains('tut-on')){fecharTutorial();armarVoltarCelular();return;}
@@ -411,22 +412,22 @@ function htmlStories(){const vistos=storiesVistos();const meuIdStory=sbUser?sbUs
   .sort((a,b)=>((storyDe(b.id)?1:0)-(storyDe(a.id)?1:0))||String(a.nome||'').localeCompare(String(b.nome||'')));
  let h='<div class="stories" id="storiesHome">';
  /* bolinha do perfil com + : adicionar story */
- h+=`<button class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel">`
+ h+=`<button type="button" class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel">`
   +(fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="story-ini">${esc(iniciais())}</span>`)
   +`<span class="story-mais">+</span></span><span class="story-nome">Seu story</span></button>`;
  /* story publicado: bolinha igual a dos outros membros, clicar abre em retrato */
  if(meuStory){const visto=vistos[meuIdStory]>=meuStory.ts;
-  h+=`<button class="story-item" onclick="abrirStory('${esc(meuIdStory)}')">
+  h+=`<button type="button" class="story-item" onclick="abrirStory('${esc(meuIdStory)}')">
    <span class="story-anel${visto?'':' ativo'}"><img src="${meuStory.img}" alt=""></span>
    <span class="story-nome">${esc(nomeExibicao(perfil||meuStory))}</span></button>`;}
  h+=membros.map(m=>{const st=storyDe(m.id);const visto=st&&vistos[m.id]>=st.ts;
-  return `<button class="story-item" ${st?`onclick="abrirStory('${esc(m.id)}')"`:'disabled style="opacity:.75"'}>
+  return `<button type="button" class="story-item" ${st?`onclick="abrirStory('${esc(m.id)}')"`:'disabled style="opacity:.75"'}>
    <span class="story-anel${st&&!visto?' ativo':''}">${st?`<img src="${st.img}" alt="">`:`<span class="story-ini">${esc(iniciaisNome(m.apelido||m.nome))}</span>`}</span>
    <span class="story-nome">${esc(nomeExibicao(m))}</span></button>`;}).join('');
  /* quem postou mas ainda não está na lista de membros também aparece */
  storiesCache.filter(st=>st.id!==meuIdStory&&!membros.some(m=>m.id===st.id)).forEach(st=>{
   const visto=vistos[st.id]>=st.ts;
-  h+=`<button class="story-item" onclick="abrirStory('${esc(st.id)}')">
+  h+=`<button type="button" class="story-item" onclick="abrirStory('${esc(st.id)}')">
    <span class="story-anel${visto?'':' ativo'}"><img src="${st.img}" alt=""></span>
    <span class="story-nome">${esc((st.apelido||st.nome||'').split(' ')[0])}</span></button>`;});
  h+='</div><input type="file" id="storyFoto" accept="image/*" style="display:none" onchange="postarStory(this)">';
@@ -445,22 +446,22 @@ async function carregarStoriesHome(forcar){
   storiesCache=storiesValidos(lista);}catch(e){}
  if(!membrosCache){try{await carregarMembros();}catch(e){}}
  storiesCarregando=false;atualizarStoriesHome();}
-function tocarMinhaBolinha(){
+function tocarMinhaBolinha(){armarVoltarCelular();
  if(!sbUser||!perfil){alert('Faça seu cadastro pra postar story. 🙏');ir('conta');return;}
  abrirCameraStory();}
 let storyStream=null,storyFacing='user',storyFotoTirada=null;
-function abrirGaleriaStory(){fecharCameraStory();const inp=$('storyFoto');if(inp)inp.click();}
-async function abrirCameraStory(){
+function abrirGaleriaStory(){armarVoltarCelular();fecharCameraStory();const inp=$('storyFoto');if(inp)inp.click();}
+async function abrirCameraStory(){armarVoltarCelular();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){abrirGaleriaStory();return;}
  fecharCameraStory();storyFotoTirada=null;
  const d=document.createElement('div');d.id='storyCamera';
  d.innerHTML=`<div class="story-cam-palco"><video id="storyVideo" autoplay playsinline muted></video>
   <div class="story-cam-topo"><span>📷 Seu story</span>
-  <button class="story-fechar" onclick="fecharCameraStory()" aria-label="Fechar">✕</button></div>
+  <button type="button" class="story-fechar" onclick="fecharCameraStory()" aria-label="Fechar">✕</button></div>
   <div class="story-cam-controles" id="storyCamControles">
-   <button class="story-cam-btn" onclick="abrirGaleriaStory()">🖼️ Galeria</button>
-   <button class="story-disparo" onclick="tirarFotoStory()" aria-label="Tirar foto"></button>
-   <button class="story-cam-btn" onclick="virarCameraStory()">🔄 Virar</button>
+   <button type="button" class="story-cam-btn" onclick="abrirGaleriaStory()">🖼️ Galeria</button>
+   <button type="button" class="story-disparo" onclick="tirarFotoStory()" aria-label="Tirar foto"></button>
+   <button type="button" class="story-cam-btn" onclick="virarCameraStory()">🔄 Virar</button>
   </div></div>`;
  document.body.appendChild(d);
  await ligarCameraStory();}
@@ -487,7 +488,7 @@ function tirarFotoStory(){const v=$('storyVideo');
  const im=document.createElement('img');im.src=cv.toDataURL('image/jpeg',0.85);im.alt='';
  palco.insertBefore(im,palco.firstChild);
  $('storyCamControles').innerHTML=
-  `<button class="story-cam-btn" onclick="abrirCameraStory()">↩️ Tirar outra</button>
+  `<button type="button" class="story-cam-btn" onclick="abrirCameraStory()">↩️ Tirar outra</button>
    <button class="story-cam-btn story-cam-postar" onclick="postarFotoTiradaStory()">✅ Postar story</button>`;}
 async function postarFotoTiradaStory(){if(!storyFotoTirada)return;
  const ok=await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height);
@@ -517,7 +518,7 @@ async function publicarStory(fonte,largura,altura){
   alert('Não consegui postar o story: sua sessão expirou. Saia da conta e entre de novo uma vez, depois poste. 🙏');
  else alert('Não consegui postar o story agora'+(msg?' ('+msg+')':'')+'. Confira a internet e tente de novo. A foto já vai bem reduzida. 📷');
  return false;}
-function postarStory(input){const arq=input.files&&input.files[0];input.value='';if(!arq)return;
+function postarStory(input){armarVoltarCelular();const arq=input.files&&input.files[0];input.value='';if(!arq)return;
  if(!arq.type||!arq.type.startsWith('image/')){alert('Story é só foto. 📷');return;}
  const leitor=new FileReader();
  leitor.onload=()=>{const im=new Image();
@@ -525,7 +526,7 @@ function postarStory(input){const arq=input.files&&input.files[0];input.value=''
   im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
   im.src=String(leitor.result);};
  leitor.readAsDataURL(arq);}
-function abrirStory(id){storyLista=storiesCache.filter(storyVivo);
+function abrirStory(id){armarVoltarCelular();storyLista=storiesCache.filter(storyVivo);
  storyIdx=Math.max(0,storyLista.findIndex(st=>st.id===id));
  if(!storyLista.length)return;desenharStory();}
 function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)return;
@@ -537,9 +538,9 @@ function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)
   <div class="story-cabeca"><img src="${st.img}" alt="">
   <b>${esc((st.apelido||st.nome||'').split(' ')[0])}</b>
   <span style="opacity:.8;font-size:14px">${tempoStory(st.ts)}</span>
-  <button class="story-fechar" onclick="fecharStory()" aria-label="Fechar">✕</button></div></div>
-  <button class="story-lado" style="left:0" onclick="storyAnterior()" aria-label="Anterior"></button>
-  <button class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button></div>`;
+  <button type="button" class="story-fechar" onclick="fecharStory()" aria-label="Fechar">✕</button></div></div>
+  <button type="button" class="story-lado" style="left:0" onclick="storyAnterior()" aria-label="Anterior"></button>
+  <button type="button" class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button></div>`;
  document.body.appendChild(d);
  storyRestante=6000;storyPausado=false;ligarPausaStory(d);retomarStory();}
 function ligarPausaStory(d){const palco=d.querySelector('.story-palco');if(!palco)return;
