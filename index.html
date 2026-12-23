@@ -168,8 +168,7 @@ body.tut-on .menu-lateral{background:linear-gradient(180deg,rgba(20,12,48,.92),r
 </style></head><body>
 <div class="wrap">
 <header class="top">
-<button class="btn2 botao-menu" data-tut="menu" onclick="abrirMenu()">☰</button><span class="logo-wrap"><img class="logo-pib" src="logo-pib.png" alt="PIB no Caiçara"><span class="logo-enfeite" id="logoEnfeite"></span></span>
-<div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
+<button class="btn2 botao-menu" data-tut="menu" onclick="abrirMenu()">☰</button><div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
 <div id="menu"></div><div id="balao"></div><div id="chatFab"></div><div id="chatJanela"></div>
 <main id="app"></main>
@@ -278,7 +277,7 @@ function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';lo
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
 function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
- <div style="text-align:center;margin-bottom:12px"><img class="logo-pib" style="width:64px;height:64px;margin-bottom:8px" src="logo-pib.png" alt="PIB no Caiçara"><br>
+ <div style="text-align:center;margin-bottom:12px">
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
@@ -359,9 +358,11 @@ function verConta(){if(sbUser){
  $('app').innerHTML=`<h2>👤 Minha conta</h2>
  <div class="card" style="text-align:center">${fotoHtml()}
  <div style="margin-top:10px"><label class="btn btn2" style="cursor:pointer">📷 ${fotoUsuario?'Trocar foto':'Colocar minha foto'}<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label></div>
- <p class="sub">A foto aparece redondinha no menu ☰.</p></div>
+</div>
  <div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
- <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>`;return;}
+ <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span>
+ <div class="row"><button onclick="editarPerfil()">✏️ Editar perfil</button></div>
+ <div id="formEditarPerfil"></div></div>`;return;}
  $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
@@ -375,6 +376,18 @@ function verConta(){if(sbUser){
  <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
  <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
  <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
+
+function editarPerfil(){const f=$('formEditarPerfil');if(!f)return;
+ f.innerHTML=`<label>Seu nome</label><input id="editNome" value="${esc(perfil?perfil.nome:'')}">
+ <label>Você é</label><select id="editGenero"><option value="irmao" ${perfil&&perfil.genero!=='irma'?'selected':''}>Irmão</option><option value="irma" ${perfil&&perfil.genero==='irma'?'selected':''}>Irmã</option></select>
+ <label>Sua função no louvor</label><select id="editFuncao">${['Vocal','Violão','Guitarra','Teclado','Baixo','Bateria','Regência','Som/Mídia','Outra'].map(x=>`<option ${perfil&&perfil.funcao===x?'selected':''}>${x}</option>`).join('')}</select>
+ <label>Foto</label><label class="btn btn2" style="cursor:pointer">📷 ${fotoUsuario?'Trocar foto':'Colocar minha foto'}<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label>
+ <div class="row"><button class="btn-destaque" onclick="salvarPerfil()">💾 Salvar perfil</button><button class="btn2" onclick="$('formEditarPerfil').innerHTML=''">Cancelar</button></div>`;}
+async function salvarPerfil(){const nome=$('editNome').value.trim();if(!nome){alert('Coloque seu nome.');return;}
+ perfil=Object.assign({},perfil,{id:sbUser?sbUser.id:(perfil&&perfil.id),nome,genero:$('editGenero').value,funcao:$('editFuncao').value});
+ guardarSessao();
+ try{await sbFetch('louvor_perfis',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:JSON.stringify(perfil)});}catch(e){}
+ alert('Perfil salvo! ✅');render();}
 function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linear-gradient(135deg,#c9a7eb,#8e6cc8)','#e8a2bf','#f2c4ce','#2b2b2b','#5b4a68','#7c4dff','#8a6d3b','#37474f'];
  const coresLetra=['','#ffffff','#111111','#4a5d3a','#c9a7eb','#e8a2bf','#f5f0e6','#221447'];
  const coresFundo=['','#111111','#ffffff','#2e3b28','#e6ddf2','#f7e3ea','#241055','#f5f2ff','#1c1c1e'];
