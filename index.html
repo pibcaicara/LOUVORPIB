@@ -138,7 +138,8 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .mini-check{display:flex;gap:11px;align-items:center;cursor:pointer;font-size:17px;color:var(--text);font-weight:700}
 .mini-check input{width:24px;height:24px;margin:0;accent-color:#7c4dff;flex:none}
 .overlay-fixo{position:fixed;inset:0;z-index:300;background:rgba(8,4,28,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
-.overlay-caixa{max-width:440px;width:100%;background:var(--card-solid);border:1px solid var(--border);border-radius:26px;padding:28px 24px;box-shadow:var(--sombra);text-align:center;animation:sobe .4s both}
+.overlay-caixa{max-width:440px;width:100%;max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--card-solid);border:1px solid var(--border);border-radius:26px;padding:28px 24px;box-shadow:var(--sombra);text-align:center;animation:sobe .4s both}
+.compartilhar-destinos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.compartilhar-destinos button{padding:12px 8px;border-radius:14px}.compartilhar-membros{max-height:34dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;border:1.5px solid var(--border);border-radius:16px;padding:6px;margin:0 0 12px}.compartilhar-membro{display:flex;align-items:center;gap:10px;padding:11px 10px;border-radius:12px;cursor:pointer;font-weight:700}.compartilhar-membro input{width:23px;height:23px;margin:0;accent-color:#22c55e;flex:none}.compartilhar-msg{width:100%;box-sizing:border-box;text-align:left}
 .overlay-caixa .icone{font-size:52px}
 .swatches{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;padding:4px 2px 8px;margin:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.swatches::-webkit-scrollbar{display:none}
 .swatch{flex:0 0 auto;width:34px;height:34px;border-radius:50%;padding:0;border:3px solid transparent;box-shadow:0 6px 14px rgba(0,0,0,.35)}
@@ -990,7 +991,7 @@ function lerLetra(i){const reg=lerRegistroLetra(i),notas=reg?reg.notas:'';
  if(reg&&pessoalTs>0)return{letra:'',notas,origem:'pessoal',atualizadoEm:pessoalTs};
  return{letra:letraPadrao(i),notas,origem:letraPadrao(i)?'padrao':'',atualizadoEm:0};}
 function textoLetraAtual(i){const campo=(atual===i)?$('letraInteira'):null;
- if(campo)return campo.value;
+ if(campo&&(campo.value.trim()||campo.dataset.alterada==='1'))return campo.value;
  const r=lerRascunhoLetra(i);return r?r.letra:lerLetra(i).letra;}
 function letrasPendentes(){try{return JSON.parse(localStorage.getItem('louvor-letras-pendentes')||'{}');}catch(e){return{};}}
 async function publicarLetraBanco(i,letra,ts){const m=MUSICAS[i];
@@ -1163,24 +1164,72 @@ async function carregarMembros(){try{const rows=await sbFetch('louvor_perfis?sel
  if(perfil&&sbUser){membrosCache=membrosCache||[];const i=membrosCache.findIndex(m=>m.id===sbUser.id);
   if(i>=0)membrosCache[i]=Object.assign({},membrosCache[i],perfil);else membrosCache.push(perfil);}
  return membrosCache||[];}
-async function compartilhar(i){const letra=textoLetraAtual(i).trim();
- mostrarOverlay(`<div class="icone">↗</div><h3>Enviar música</h3>
- <p class="sub">${numeroMusica(i)}. ${esc(MUSICAS[i].nome)}${MUSICAS[i].artista?' — '+esc(MUSICAS[i].artista):''}</p>
+let compartilharMusicaEstado=null;
+function mensagemProntaCompartilhar(i,temLetra){const m=MUSICAS[i];
+ return '🎵 Compartilhei a música nº '+numeroMusica(i)+' — '+m.nome+(m.artista?' — '+m.artista:'')+(m.tom?' · Tom '+m.tom:'')+'.'
+ +(temLetra?' A letra vai junto: toque em “Adicionar ao repertório” para baixar pro app e ela entra pronta na seção da música.':'')
+ +'\n'+m.link;}
+async function compartilhar(i){if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado)minimizarChat();const letra=textoLetraAtual(i).trim();
+ compartilharMusicaEstado={i,letra,modo:'todos',selecionados:[],
+  mensagem:mensagemProntaCompartilhar(i,!!letra)};
+ desenharCompartilharMusica();
+ await carregarMembros();
+ if(compartilharMusicaEstado&&compartilharMusicaEstado.i===i)desenharCompartilharMusica();}
+function guardarMensagemCompartilhar(){const c=$('compartilharMensagem');
+ if(c&&compartilharMusicaEstado&&c.value.trim())compartilharMusicaEstado.mensagem=c.value;}
+function desenharCompartilharMusica(){const e=compartilharMusicaEstado;if(!e)return;
+ guardarMensagemCompartilhar();
+ const i=e.i,m=MUSICAS[i],membros=(membrosCache||[]).filter(x=>x.id!==meuId());
+ const qtd=e.selecionados.length;
+ mostrarOverlay(`<div class="icone">↗</div><h3>Compartilhar música</h3>
+ <p class="sub">${numeroMusica(i)}. ${esc(m.nome)}${m.artista?' — '+esc(m.artista):''}${m.tom?' · Tom '+esc(m.tom):''}</p>
+ <label style="display:block;text-align:left;font-weight:800;margin-top:12px">Mensagem pronta</label>
+ <textarea id="compartilharMensagem" class="compartilhar-msg" rows="4" oninput="guardarMensagemCompartilhar()">${esc(e.mensagem)}</textarea>
+ <p class="sub">${e.letra?'✍️ Letra incluída — quem receber baixa pro app em “Adicionar ao repertório” e ela entra pronta na seção da música.':'Esta música ainda não tem letra salva para enviar junto.'}</p>
+ <div class="compartilhar-destinos">
+ <button type="button" class="${e.modo==='todos'?'btn-destaque':'btn2'}" onclick="modoCompartilharMusica('todos')">👥 Pra todos</button>
+ <button type="button" class="${e.modo==='alguns'?'btn-destaque':'btn2'}" onclick="modoCompartilharMusica('alguns')">👤 Alguns membros</button></div>
+ ${e.modo==='alguns'?`<div class="compartilhar-membros">${membros.length?membros.map(x=>`<label class="compartilhar-membro"><input type="checkbox" ${e.selecionados.includes(x.id)?'checked':''} onchange="alternarMembroCompartilhar('${esc(String(x.id))}',this.checked)"><span>${esc(rotuloMembro(x))}</span></label>`).join(''):'<div style="padding:12px;opacity:.75">Nenhum outro usuário cadastrado ainda.</div>'}</div>`:''}
  <div class="row" style="justify-content:center;flex-direction:column;gap:10px">
- <button class="btn-destaque" style="width:100%" onclick="compartilharNoChat(${i},false)">💬 Compartilhar música no chat</button>
- ${letra?`<button class="btn-destaque" style="width:100%" onclick="compartilharNoChat(${i},true)">✍️ Compartilhar letra no chat</button>`:''}
+ <button class="btn-destaque" style="width:100%" onclick="enviarCompartilharMusica()">💬 Enviar no chat${e.modo==='alguns'?' ('+qtd+' '+(qtd===1?'membro':'membros')+')':' pra todos'}</button>
  <button class="btn2" style="width:100%" onclick="compartilharFora(${i})">Enviar fora do app</button>
- <button class="btn2" style="width:100%" onclick="fecharOverlay()">Cancelar</button></div>`);}
+ <button class="btn2" style="width:100%" onclick="compartilharMusicaEstado=null;fecharOverlay()">Cancelar</button></div>`);}
+function modoCompartilharMusica(modo){if(!compartilharMusicaEstado)return;
+ guardarMensagemCompartilhar();compartilharMusicaEstado.modo=modo;desenharCompartilharMusica();}
+function alternarMembroCompartilhar(id,marcado){const e=compartilharMusicaEstado;if(!e)return;
+ guardarMensagemCompartilhar();
+ e.selecionados=marcado?[...new Set([...e.selecionados,id])]:e.selecionados.filter(x=>x!==id);
+ desenharCompartilharMusica();}
+async function enviarCompartilharMusica(){const e=compartilharMusicaEstado;if(!e)return;
+ guardarMensagemCompartilhar();
+ const destinos=e.modo==='todos'?['todos']:[...e.selecionados];
+ if(!destinos.length){alert('Escolha pelo menos um membro.');return;}
+ const i=e.i,texto=e.mensagem.trim()||mensagemProntaCompartilhar(i,!!e.letra);
+ let falhas=0;
+ for(let k=0;k<destinos.length;k++){
+  const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:destinos[k],
+   texto,musica:i,mencoes:[],todos:false,compartilhamento:true,lider:!!lider,resposta:null,ts:Date.now()+k};
+  if(e.letra){msg.tipo='letra';msg.letra=e.letra;msg.nome=MUSICAS[i].nome;msg.artista=MUSICAS[i].artista||'';}
+  let noBanco=false;
+  try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
+   if(Array.isArray(rows)&&rows[0])msg._id=rows[0].id;noBanco=true;}catch(err){}
+  if(!noBanco){falhas++;const l=chatLocal();l.push(msg);
+   localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
+  if(!chatMsgs.some(x=>x.ts===msg.ts&&x.deId===msg.deId))chatMsgs.push(msg);}
+ compartilharMusicaEstado=null;fecharOverlay();
+ chatConversa=destinos[0];chatMarcadoId=null;chatResposta=null;
+ await abrirChat();
+ if(destinos.length>1&&destinos[0]!=='todos')alert('Música enviada para '+destinos.length+' membros.');
+ if(falhas)alert('Salvo neste aparelho (banco não respondeu agora).');}
 async function compartilharNoChat(i,comLetra){fecharOverlay();chatMusicaPendente=i;
- chatLetraPendente=comLetra?textoLetraAtual(i):null;await abrirChat();}
-function compartilharLetraNoChat(i){return compartilharNoChat(i,true);}
+ chatLetraPendente=textoLetraAtual(i).trim()||null;await abrirChat();}
+function compartilharLetraNoChat(i){return compartilhar(i);}
 function cancelarMusicaChat(){chatMusicaPendente=null;chatLetraPendente=null;desenharChat();}
 async function enviarMusicaChat(){if(chatMusicaPendente===null)return;const i=chatMusicaPendente;
- const letra=chatLetraPendente;
+ const letra=(chatLetraPendente||textoLetraAtual(i)).trim()||null;
  const msg={deId:meuId(),deNome:meuNomeChat(),deApelido:meuApelidoChat(),paraId:chatConversa,
-  texto:letra?'✍️ Letra da música nº '+numeroMusica(i)+' — '+MUSICAS[i].nome+(MUSICAS[i].artista?' — '+MUSICAS[i].artista:'')
-   :'\u{1F3B5} '+textoMusica(i),
-  musica:i,mencoes:(chatConversa==='todos'&&chatMarcadoId)?[chatMarcadoId]:[],todos:false,lider:!!lider,resposta:chatResposta||null,ts:Date.now()};
+  texto:mensagemProntaCompartilhar(i,!!letra),
+  musica:i,mencoes:(chatConversa==='todos'&&chatMarcadoId)?[chatMarcadoId]:[],todos:false,compartilhamento:true,lider:!!lider,resposta:chatResposta||null,ts:Date.now()};
  if(letra){msg.tipo='letra';msg.letra=letra;msg.nome=MUSICAS[i].nome;msg.artista=MUSICAS[i].artista||'';}
  let noBanco=false;
  try{const rows=await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});
@@ -1399,8 +1448,8 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  ${chatConversa==='todos'?`<div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
  ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc(nomeExibicao(m).split(' ')[0])}')">@${esc(nomeExibicao(m).split(' ')[0])}</button>`).join('')}</div>`:''}
  ${chatMusicaPendente!==null?`<div style="margin:0 12px 8px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1.5px solid var(--gold,#d4af37)">
- <b>${chatLetraPendente?'✍️ Letra — ':''}🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
- <span class="sub">${chatLetraPendente?'Quem receber pode adicionar ao repertório':esc(MUSICAS[chatMusicaPendente].artista||'')+(MUSICAS[chatMusicaPendente].tom?' · Tom '+esc(MUSICAS[chatMusicaPendente].tom):'')}</span>
+ <b>🎵 ${numeroMusica(chatMusicaPendente)}. ${esc(MUSICAS[chatMusicaPendente].nome)}</b><br>
+ <span class="sub">${esc(mensagemProntaCompartilhar(chatMusicaPendente,!!chatLetraPendente))}</span>
  <div class="row"><button class="btn-destaque" onclick="enviarMusicaChat()">${chatLetraPendente?'Enviar letra':'Enviar música'}</button>
  <button class="btn2" onclick="cancelarMusicaChat()">Cancelar</button></div></div>`:''}
  ${chatResposta?`<div class="chat-resposta"><div><b>Respondendo a ${esc(chatResposta.deNome||'Integrante')}</b><span>${esc(chatResposta.texto||'')}</span></div><button type="button" class="btn2" onclick="cancelarRespostaChat()" aria-label="Cancelar resposta">✕</button></div>`:''}
@@ -1450,7 +1499,7 @@ function desenharChatMsgs(forcarFim){const el=$('chatMsgs');if(!el)return;
  const topoAntes=el.scrollTop;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}" data-ts="${m.ts||0}" data-de="${esc(String(m.deId||''))}" onpointerdown="iniciarPressMsgChat(event,this)" onpointermove="moverPressMsgChat(event)" onpointerup="cancelarPressMsgChat()" onpointercancel="cancelarPressMsgChat()" onpointerleave="cancelarPressMsgChat()" oncontextmenu="menuMsgContextoChat(event,this)">
- ${m.deId===meuId()?'':cabecaMsgChat(m)}${citacaoChatHtml(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}</div>`).join(''):'';
+ ${m.deId===meuId()?'':cabecaMsgChat(m)}${citacaoChatHtml(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">⬇️ Baixar pro app — Adicionar ao repertório</button>`:''}</div>`).join(''):'';
  el.scrollTop=(forcarFim||estavaNoFim)?el.scrollHeight:topoAntes;}
 async function apagarMensagemChat(ts){fecharMenuMsgChat();const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
  if(!confirm('Apagar esta mensagem pra todos?'))return;
@@ -1499,11 +1548,11 @@ async function verificarInbox(){if(!sbUser)return;
     marcarAvisado(r.id);mudou=true;
     notificar('🎵 '+(d.deNome||'Um integrante')+' encaminhou uma música pra você',
      'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+",false,'vocal')");}
-   else if(r.titulo==='__chat__'&&((d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId())){
+   else if(r.titulo==='__chat__'&&((d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId()||(d.compartilhamento&&d.paraId==='todos'))){
     marcarAvisado(r.id);mudou=true;
     if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
     else{chatNaoLidas++;if(chatAberto)desenharChatFab();
-     notificar('💬 '+(d.deNome||'Integrante')+(d.todos?' marcou todos no chat':' te marcou no chat'),
+     notificar('💬 '+(d.deNome||'Integrante')+(d.compartilhamento?' compartilhou uma música no chat':d.todos?' marcou todos no chat':' te marcou no chat'),
       d.texto||'','abrirChat()');}}
    else marcarAvisado(r.id);
   }}catch(e){}
