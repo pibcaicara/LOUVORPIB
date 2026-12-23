@@ -123,13 +123,37 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .versao.on{border-color:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
 #balaoNova{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:400;width:min(94vw,540px);background:linear-gradient(135deg,#1faa59,#127a3e);color:#fff;border-radius:18px;padding:15px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5);cursor:pointer;font-weight:800;font-size:16.5px;text-align:center;animation:sobe .4s both}
 #balaoNova small{display:block;font-weight:600;opacity:.92;font-size:14px;margin-top:2px}
+#chatFab{position:fixed;right:16px;bottom:96px;z-index:390}
+.chat-fab{position:relative;width:62px;height:62px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 16px 36px rgba(0,0,0,.5)}
+.chat-fab .badge{position:absolute;top:-4px;right:-4px;background:#e53935;color:#fff;font-size:13px;font-weight:900;min-width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.chat-fab-fechar{position:absolute;top:-10px;left:-10px;width:26px;height:26px;border-radius:50%;padding:0;font-size:13px;background:#333;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#chatJanela{position:fixed;right:12px;bottom:12px;z-index:395;width:min(94vw,430px);height:min(78vh,640px);display:none;flex-direction:column;background:var(--card-solid);border:1px solid var(--border);border-radius:24px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden}
+.chat-topo{display:flex;align-items:center;gap:8px;padding:14px 16px;background:var(--grad);color:#fff}
+.chat-topo b{flex:1;font-size:18px}
+.chat-topo button{padding:6px 12px;font-size:15px;border-radius:12px}
+.chat-conversas{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.chat-conversas::-webkit-scrollbar{display:none}
+.chat-chip{flex:0 0 auto;padding:8px 14px;font-size:15px;border-radius:999px;background:var(--card2);color:var(--text);border:1.5px solid var(--border);box-shadow:none}
+.chat-chip.on{background:var(--grad-ouro);color:#3a2703;border-color:transparent;font-weight:800}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--card2);align-self:flex-start;word-break:break-word}
+.chat-msg.minha{align-self:flex-end;background:var(--grad);color:#fff}
+.chat-msg small{display:block;font-size:12.5px;opacity:.75;margin-bottom:2px;font-weight:700}
+.chat-msg .mencao{color:var(--gold);font-weight:900}
+.chat-msg.minha .mencao{color:var(--gold2)}
+.chat-mencoes{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
+.chat-mencoes::-webkit-scrollbar{display:none}
+.chat-enviar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--border)}
+.chat-enviar input{flex:1;margin:0}
+.membro-lista{max-height:50vh;overflow:auto;text-align:left}
+.membro-item{display:flex;width:100%;align-items:center;gap:10px;margin:0 0 8px;text-align:left}
 </style></head><body>
 <div class="wrap">
 <header class="top">
 <button class="btn2 botao-menu" onclick="abrirMenu()">☰</button>
 <div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
-<div id="menu"></div><div id="balao"></div>
+<div id="menu"></div><div id="balao"></div><div id="chatFab"></div><div id="chatJanela"></div>
 <main id="app"></main>
 </div>
 <button id="voltar" class="voltar" aria-label="Voltar" style="display:none" onclick="voltarTela()">⬅</button>
@@ -242,6 +266,7 @@ function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifr
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
  ${itens.map((i,x)=>`<button class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
+ <button class="menu-item" onclick="fecharMenu();abrirChat()">💬 Chat</button>
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
@@ -255,6 +280,7 @@ function armarVoltarCelular(){try{history.pushState({louvor:'app'},'');}catch(e)
 window.addEventListener('popstate',()=>{
  if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
  if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
+ if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
  if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
  if(aba!=='inicio'||atual!==null){irInicio();armarVoltarCelular();return;}
  /* já está na Home: deixa o voltar sair do app de verdade */
@@ -446,10 +472,6 @@ function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':
  <div id="lista"></div>`;filtrar(tipo);}
 const temLetra=i=>{try{return !!lerLetra(i).letra.trim();}catch(e){return false;}};
 const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Tem letra salva">L</span>`:'';
-function buscarLetra(i,ev){if(ev)ev.stopPropagation();const m=MUSICAS[i];
- window.open('https://www.google.com/search?q='+encodeURIComponent('letra '+m.nome+' '+(m.artista||'')),'_blank');
- abrir(i);setTimeout(()=>{const c=$('letraInteira');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.focus();}
-  const s=$('letraSalva');if(s)s.textContent='Busquei a letra fora do app: copie, cole aqui e toque em Salvar letra — aí aparece o L verde.';},350);}
 function filtrar(tipo){const q=norm($('busca').value.trim());
  const lista=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||String(i+1)===q||norm(m.nome+' '+m.artista).includes(q));
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span>
@@ -458,12 +480,12 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
 function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);$('voltar').style.display='block';const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
  $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b> · mesmo número na cifra e na letra</div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
- <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${seloLetra(i)}
+ <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} <span id="seloLetraCabeca">${seloLetra(i)}</span>
  ${lider?`<div class="row" style="margin-top:10px"><input id="tomEdit-${i}" value="${esc(m.tom||'')}" placeholder="Tom (ex.: G, Bb, Dm)" style="flex:1"><button class="btn2" onclick="salvarTom(${i},'tomEdit-${i}')">Salvar tom</button></div>`:''}
  ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
  <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
- <button class="btn2" onclick="copiar(${i})">📋 Copiar</button>
+ <button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
  <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui e fica offline.</p>'}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
@@ -516,17 +538,23 @@ function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').tri
 function htmlLetra(i){const d=lerLetra(i);const slides=slidesDaLetra(d.letra);
  return `<div class="card"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
  <p class="sub">Mesmo número da cifra: vocalista e instrumentista pegam a mesma música. Cole a letra inteira abaixo. <b>Cada bloco separado por uma linha em branco vira um slide.</b></p>
- <textarea id="letraInteira" rows="18" placeholder="Cole a letra inteira aqui…\n\nDeixe uma linha em branco entre os blocos para separar os slides." oninput="letraAlterada()">${esc(d.letra)}</textarea>
- <div class="row"><button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button>
- ${slides.length?`<button class="btn2" onclick="apresentar(${i})">▶ Apresentar (${slides.length} ${slides.length===1?'slide':'slides'})</button>`:''}
- <a class="btn btn2" href="${cifraUrl(MUSICAS[i])}" target="_blank" rel="noopener">🌐 Abrir letra/cifra externa</a>
+ <textarea id="letraInteira" rows="18" placeholder="Cole a letra inteira aqui…\n\nDeixe uma linha em branco entre os blocos para separar os slides." oninput="letraAlterada(${i})">${esc(d.letra)}</textarea>
+ <div class="row"><span id="letraAcoes">${acoesLetra(i,!!d.letra.trim())}</span>
  <span class="salvo" id="letraSalva">${d.letra.trim()?'Letra salva neste aparelho ✓':'Ainda sem letra salva.'}</span></div></div>`;}
-function letraAlterada(){const s=$('letraSalva');if(s)s.textContent='Alterações ainda não salvas.';}
+function acoesLetra(i,salva){const slides=slidesDaLetra(lerLetra(i).letra);
+ if(salva&&slides.length)return `<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button>`;
+ if(salva)return '';
+ return `<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button>`;}
+function letraAlterada(i){const s=$('letraSalva');if(s)s.textContent='Alterações ainda não salvas.';
+ const a=$('letraAcoes');if(a)a.innerHTML=`<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button>`;}
 function salvarLetra(i,quieto){const campo=$('letraInteira');if(!campo)return lerLetra(i);
  const d=lerLetra(i);d.letra=campo.value;gravarLetra(i,d);
  const slides=slidesDaLetra(d.letra).length;
+ /* sem rerenderizar a página: não rola pra cima, continua onde está;
+    o botão Salvar some e entra Apresentar slides no lugar */
+ const a=$('letraAcoes');if(a)a.innerHTML=acoesLetra(i,true);
+ const cab=$('seloLetraCabeca');if(cab)cab.innerHTML=seloLetra(i);
  const s=$('letraSalva');if(s)s.textContent='Salvo neste aparelho ✓ · '+slides+' '+(slides===1?'slide criado':'slides criados');
- if(!quieto){abrir(i,true);const s2=$('letraSalva');if(s2)s2.textContent='Salvo neste aparelho ✓ · '+slides+' '+(slides===1?'slide criado':'slides criados');}
  return d;}
 function htmlNotas(i){const d=lerLetra(i);
  return `<div class="card"><h3>📝 Minhas anotações</h3>
@@ -577,8 +605,31 @@ document.addEventListener('keydown',e=>{if(!pres)return;
 
 function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo! Abre sem internet.');abrir(i,true);}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
-async function copiar(i){await navigator.clipboard.writeText(textoMusica(i));alert('Copiado!');}
-async function compartilhar(i){const t=textoMusica(i);if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);alert('Copiado!');}}
+async function copiar(i){const letra=lerLetra(i).letra.trim();
+ const t=letra?textoMusica(i)+'\n\n'+letra:textoMusica(i);
+ try{await navigator.clipboard.writeText(t);alert(letra?'Letra copiada!':'Copiado! (esta música ainda não tem letra salva)');}
+ catch(e){alert('Não deu pra copiar neste aparelho.');}}
+let membrosCache=null;
+async function carregarMembros(){try{const rows=await sbFetch('louvor_perfis?select=*&order=nome.asc');
+  if(Array.isArray(rows))membrosCache=rows;}catch(e){}
+ return membrosCache||[];}
+async function compartilhar(i){const membros=await carregarMembros();
+ const outros=membros.filter(m=>!sbUser||m.id!==sbUser.id);
+ mostrarOverlay(`<div class="icone">↗</div><h3>Encaminhar para um integrante</h3>
+ <p class="sub">${numeroMusica(i)}. ${esc(MUSICAS[i].nome)}${MUSICAS[i].artista?' — '+esc(MUSICAS[i].artista):''}</p>
+ <div class="membro-lista">${outros.length?outros.map(m=>`<button class="btn2 membro-item" onclick="encaminharMusica(${i},'${m.id}')"><span>👤</span><span><b>${esc(m.nome||'Integrante')}</b><br><small class="sub">${esc(m.funcao||'')}${m.genero?' · '+(m.genero==='irma'?'Irmã':'Irmão'):''}</small></span></button>`).join(''):'<p class="sub">Nenhum integrante cadastrado ainda. Peça pro grupo se cadastrar no app.</p>'}</div>
+ <div class="row" style="justify-content:center"><button class="btn2" onclick="compartilharFora(${i})">Enviar fora do app</button>
+ <button class="btn2" onclick="fecharOverlay()">Cancelar</button></div>`);}
+async function encaminharMusica(i,paraId){const membros=membrosCache||[];
+ const para=membros.find(m=>m.id===paraId)||{};
+ const dados={deId:sbUser?sbUser.id:'',deNome:(perfil&&perfil.nome)||primeiroNome()||'Integrante',
+  paraId,paraNome:para.nome||'',musica:i,nome:MUSICAS[i].nome,ts:Date.now()};
+ await gravarAviso('__compartilhar__',JSON.stringify(dados));
+ fecharOverlay();
+ alert('Encaminhado para '+(para.nome||'o integrante')+'! Ele(a) recebe o aviso no app. 🙏');}
+async function compartilharFora(i){fecharOverlay();const t=textoMusica(i);
+ if(navigator.share)await navigator.share({text:t});
+ else{await navigator.clipboard.writeText(t);alert('Copiado!');}}
 async function copiarEscala(i){const x=escalas()[i];
  const t=`${x.culto} — ${x.data}\n`+(x.equipe?x.equipe+'\n':'')+(x.musicas||[]).filter(n=>MUSICAS[n]).map(textoMusica).join('\n\n');
  await navigator.clipboard.writeText(t);alert('Escala copiada com os links!');}
@@ -705,11 +756,101 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
  if(!titulo){alert('Escreva o título do aviso.');return;}
  await gravarAviso(titulo,$('avisoTexto').value.trim());
  alert('Aviso publicado no Início!');ir('inicio');carregarBanco();}
+/* ===== Chat dos integrantes: grupo aberto + direto, com @menções =====
+   Mensagens gravadas em louvor_avisos (titulo __chat__, texto JSON).
+   Encaminhamentos em __compartilhar__. Sem tabela nova. */
+let chatAberto=false,chatMinimizado=false,chatConversa='todos',chatMsgs=[],chatNaoLidas=0,chatTimer=null;
+const meuId=()=>sbUser&&sbUser.id?sbUser.id:'local';
+const meuNomeChat=()=>(perfil&&perfil.nome)||primeiroNome()||'Integrante';
+function chatLocal(){try{return JSON.parse(localStorage.getItem('louvor-chat-local')||'[]');}catch(e){return[];}}
+async function carregarChat(){let rows=[];
+ try{rows=await sbFetch('louvor_avisos?titulo=eq.__chat__&select=*&order=criado_em.asc&limit=300')||[];}catch(e){}
+ const doBanco=(Array.isArray(rows)?rows:[]).map(r=>{try{const d=JSON.parse(r.texto||'{}');d._id=r.id;return d;}catch(e){return null;}}).filter(Boolean);
+ chatMsgs=doBanco.concat(chatLocal().filter(m=>!doBanco.some(b=>b.ts===m.ts&&b.deId===m.deId)))
+  .sort((a,b)=>(a.ts||0)-(b.ts||0));
+ return chatMsgs;}
+function msgVisivel(m){if(chatConversa==='todos')return m.paraId==='todos';
+ return (m.deId===meuId()&&m.paraId===chatConversa)||(m.deId===chatConversa&&m.paraId===meuId());}
+function destacarMencoes(texto){return esc(texto).replace(/@([\wÀ-ÿ]+)/g,'<span class="mencao">@$1</span>');}
+async function abrirChat(){chatAberto=true;chatMinimizado=false;
+ await carregarMembros();await carregarChat();chatNaoLidas=0;
+ desenharChat();desenharChatFab();
+ clearInterval(chatTimer);chatTimer=setInterval(async()=>{await carregarChat();await verificarInbox();
+  if(chatAberto&&!chatMinimizado)desenharChatMsgs();},15000);}
+function minimizarChat(){chatMinimizado=true;$('chatJanela').style.display='none';desenharChatFab();}
+function fecharChat(){chatAberto=false;chatMinimizado=false;chatNaoLidas=0;
+ $('chatJanela').style.display='none';$('chatFab').innerHTML='';clearInterval(chatTimer);chatTimer=null;}
+function desenharChatFab(){if(!chatAberto){$('chatFab').innerHTML='';return;}
+ $('chatFab').innerHTML=`<button class="chat-fab" onclick="chatMinimizado?abrirChat():minimizarChat()" aria-label="Chat">💬${chatNaoLidas?`<span class="badge">${chatNaoLidas}</span>`:''}</button>
+ <button class="chat-fab-fechar" onclick="fecharChat()" aria-label="Fechar chat">✕</button>`;}
+function desenharChat(){const j=$('chatJanela');j.style.display='flex';
+ const membros=(membrosCache||[]).filter(m=>m.id!==meuId());
+ j.innerHTML=`<div class="chat-topo"><b>💬 Chat do Louvor</b>
+ <button class="btn2" onclick="minimizarChat()" aria-label="Minimizar">—</button>
+ <button class="btn2" onclick="fecharChat()" aria-label="Fechar">✕</button></div>
+ <div class="chat-conversas">
+ <button class="chat-chip${chatConversa==='todos'?' on':''}" onclick="trocarConversa('todos')">👥 Todos</button>
+ ${membros.map(m=>`<button class="chat-chip${chatConversa===m.id?' on':''}" onclick="trocarConversa('${m.id}')">👤 ${esc((m.nome||'').split(' ')[0])}</button>`).join('')}
+ </div>
+ <div class="chat-msgs" id="chatMsgs"></div>
+ <div class="chat-mencoes">${lider?`<button class="chat-chip" onclick="inserirMencao('todos')">@todos</button>`:''}
+ ${membros.map(m=>`<button class="chat-chip" onclick="inserirMencao('${esc((m.nome||'').split(' ')[0])}')">@${esc((m.nome||'').split(' ')[0])}</button>`).join('')}</div>
+ <div class="chat-enviar"><input id="chatTexto" placeholder="${chatConversa==='todos'?'Mensagem pra todos… use @ pra marcar':'Mensagem direta…'}" onkeydown="if(event.key==='Enter')enviarChat()">
+ <button class="btn-destaque" onclick="enviarChat()">Enviar</button></div>`;
+ desenharChatMsgs();}
+function desenharChatMsgs(){const el=$('chatMsgs');if(!el)return;
+ const visiveis=chatMsgs.filter(msgVisivel);
+ el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
+ <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}</div>`).join('')
+ :'<p class="sub" style="text-align:center">Nenhuma mensagem ainda. Comece a conversa 🙏</p>';
+ el.scrollTop=el.scrollHeight;}
+function trocarConversa(id){chatConversa=id;desenharChat();}
+function inserirMencao(nome){const c=$('chatTexto');if(!c)return;
+ c.value=(c.value?c.value.replace(/\s*$/,' '):'')+'@'+nome+' ';c.focus();}
+async function enviarChat(){const c=$('chatTexto');const texto=(c.value||'').trim();if(!texto)return;
+ const membros=membrosCache||[];
+ const mencoes=membros.filter(m=>new RegExp('@'+norm((m.nome||'').split(' ')[0])+'\\b').test(norm(texto))).map(m=>m.id);
+ const msg={deId:meuId(),deNome:meuNomeChat(),paraId:chatConversa,texto,mencoes,
+  todos:/@todos\b/i.test(texto)&&lider,lider:!!lider,ts:Date.now()};
+ c.value='';
+ let noBanco=false;
+ try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify({titulo:'__chat__',texto:JSON.stringify(msg)})});noBanco=true;}catch(e){}
+ if(!noBanco){const l=chatLocal();l.push(msg);localStorage.setItem('louvor-chat-local',JSON.stringify(l.slice(-200)));}
+ chatMsgs.push(msg);desenharChatMsgs();
+ if(!noBanco)alert('Mensagem salva neste aparelho (banco não respondeu agora).');}
+/* Avisos pra mim: menção no chat, @todos do líder, música encaminhada */
+function idsAvisados(){try{return JSON.parse(localStorage.getItem('louvor-inbox-vistos')||'[]');}catch(e){return[];}}
+function marcarAvisado(id){const l=idsAvisados();l.push(id);
+ localStorage.setItem('louvor-inbox-vistos',JSON.stringify(l.slice(-300)));}
+async function notificar(titulo,texto,acao){if(prefs.notificacoes&&'Notification' in window&&Notification.permission==='granted'){
+  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(titulo,{body:texto});return;}catch(e){}}
+ $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();${acao||''}">${esc(titulo)}<small>${esc(texto)}</small></div>`;
+ clearTimeout(window._balaoTimer);window._balaoTimer=setTimeout(fecharBalaoNova,7000);}
+async function verificarInbox(){if(!sbUser)return;
+ const vistos=idsAvisados();let mudou=false;
+ try{const rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__compartilhar__)&select=*&order=criado_em.desc&limit=60')||[];
+  for(const r of (Array.isArray(rows)?rows:[]).slice().reverse()){
+   if(vistos.includes(r.id))continue;
+   let d=null;try{d=JSON.parse(r.texto||'{}');}catch(e){}
+   if(!d||d.deId===meuId()){marcarAvisado(r.id);continue;}
+   if(r.titulo==='__compartilhar__'&&d.paraId===meuId()){
+    marcarAvisado(r.id);mudou=true;
+    notificar('🎵 '+(d.deNome||'Um integrante')+' encaminhou uma música pra você',
+     'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+')');}
+   else if(r.titulo==='__chat__'&&((d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId())){
+    marcarAvisado(r.id);mudou=true;
+    if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
+    else{chatNaoLidas++;if(chatAberto)desenharChatFab();
+     notificar('💬 '+(d.deNome||'Integrante')+(d.todos?' marcou todos no chat':' te marcou no chat'),
+      d.texto||'','abrirChat()');}}
+   else marcarAvisado(r.id);
+  }}catch(e){}
+ return mudou;}
 (function(){const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
 try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
 render();
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
-carregarBanco();
+carregarBanco();verificarInbox();setInterval(verificarInbox,30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
