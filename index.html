@@ -87,6 +87,7 @@ body.tema-claro .menu-item{background:#fff}
 .story-cabeca{display:flex;align-items:center;gap:10px}
 .story-cabeca img,.story-cabeca .story-ini{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;font-size:14px;flex:none}
 .story-fechar{margin-left:auto;background:none;border:none;box-shadow:none;color:#fff;font-size:26px;padding:4px 8px;cursor:pointer}
+.story-excluir{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));z-index:3;background:rgba(185,28,28,.92);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:12px 18px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .story-lado{position:absolute;top:0;bottom:0;width:50%;background:none;border:none;box-shadow:none;padding:0;cursor:pointer}
 #storyCamera{position:fixed;inset:0;z-index:410;background:#000;display:flex;justify-content:center}
 .story-cam-palco{position:relative;width:100%;max-width:520px;height:100dvh;background:#000;overflow:hidden}
@@ -468,10 +469,12 @@ async function carregarStoriesHome(forcar){
  if(!sbUser||storiesCarregando)return;
  if(!forcar&&Date.now()-storiesUltimaBusca<15000)return;
  storiesCarregando=true;storiesUltimaBusca=Date.now();
- try{const rows=await sbFetch('louvor_avisos?titulo=eq.__story__&select=texto,criado_em&order=criado_em.desc&limit=60');
-  const lista=(Array.isArray(rows)?rows:[]).map(r=>{try{const d=JSON.parse(r.texto||'{}');
-   if(!d.ts&&r.criado_em)d.ts=Date.parse(r.criado_em);return d;}catch(e){return null;}});
-  storiesCache=storiesValidos(lista);}catch(e){}
+ try{const rows=await sbFetch('louvor_avisos?titulo=in.(__story__,__story_apagar__)&select=id,titulo,texto,criado_em&order=criado_em.desc&limit=120');
+  const apagados=[];const lista=[];
+  (Array.isArray(rows)?rows:[]).forEach(r=>{try{const d=JSON.parse(r.texto||'{}');
+   if(r.titulo==='__story_apagar__'){apagados.push(d);return;}
+   if(!d.ts&&r.criado_em)d.ts=Date.parse(r.criado_em);d._rowId=r.id;lista.push(d);}catch(e){}});
+  storiesCache=storiesValidos(lista.filter(st=>!apagados.some(a=>a.id===st.id&&a.ts===st.ts)));}catch(e){}
  if(!membrosCache){try{await carregarMembros();}catch(e){}}
  storiesCarregando=false;atualizarStoriesHome();}
 async function tocarMinhaBolinha(){armarVoltarCelular();
@@ -524,9 +527,8 @@ function tirarFotoStory(){const v=$('storyVideo');
   `<button type="button" class="story-cam-btn" onclick="abrirCameraStory()">↩️ Tirar outra</button>
    <button class="story-cam-btn story-cam-postar" onclick="postarFotoTiradaStory()">✅ Postar story</button>`;}
 async function postarFotoTiradaStory(){if(!storyFotoTirada)return;
- const ok=await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height,false);
- if(ok){fecharCameraStory();if(sbUser)abrirStory(sbUser.id);}}
-async function publicarStory(fonte,largura,altura,abrirDepois=true){
+ await publicarStory(storyFotoTirada,storyFotoTirada.width,storyFotoTirada.height);}
+async function publicarStory(fonte,largura,altura){
  /* Foto bem reduzida; se o banco recusar, tenta de novo menor ainda */
  const tentativas=[[540,960,STORY_LIMITE],[420,750,110000],[320,570,75000]];
  let ultimoErro=null;
@@ -543,7 +545,7 @@ async function publicarStory(fonte,largura,altura,abrirDepois=true){
   try{await sbFetch('louvor_avisos',{method:'POST',
     body:JSON.stringify({titulo:'__story__',texto:JSON.stringify(st)})});
    storiesCache=storiesValidos([st].concat(storiesCache));
-   atualizarStoriesHome();if(abrirDepois)abrirStory(st.id);return true;}
+   fecharCameraStory();irInicio();return true;}
   catch(e){ultimoErro=e;}
  }
  const msg=(ultimoErro&&ultimoErro.message)||'';
@@ -573,12 +575,13 @@ function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)
   <span style="opacity:.8;font-size:14px">${tempoStory(st.ts)}</span>
   <button type="button" class="story-fechar" onclick="fecharStory()" aria-label="Fechar">✕</button></div></div>
   <button type="button" class="story-lado" style="left:0" onclick="storyAnterior()" aria-label="Anterior"></button>
-  <button type="button" class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button></div>`;
+  <button type="button" class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button>
+  ${sbUser&&st.id===sbUser.id?'<button type="button" class="story-excluir" onclick="excluirMeuStory()">🗑 Excluir meu story</button>':''}</div>`;
  document.body.appendChild(d);
  storyRestante=6000;storyPausado=false;ligarPausaStory(d);retomarStory();}
 function ligarPausaStory(d){const palco=d.querySelector('.story-palco');if(!palco)return;
  let apertouEm=0;
- const segurar=e=>{if(e.target.closest('.story-fechar'))return;apertouEm=Date.now();pausarStory();};
+ const segurar=e=>{if(e.target.closest('.story-fechar,.story-excluir'))return;apertouEm=Date.now();pausarStory();};
  const soltar=()=>retomarStory();
  palco.addEventListener('pointerdown',segurar);
  palco.addEventListener('pointerup',soltar);
@@ -601,6 +604,20 @@ function retomarStory(){if(!$('storyViewer'))return;storyPausado=false;
 function storyProximo(){if(storyIdx<storyLista.length-1){storyIdx++;desenharStory();}
  else fecharStory();}
 function storyAnterior(){if(storyIdx>0){storyIdx--;desenharStory();}}
+async function excluirMeuStory(){const st=storyLista[storyIdx];
+ if(!st||!sbUser||st.id!==sbUser.id)return;
+ pausarStory();
+ if(!confirm('Excluir seu story?')){retomarStory();return;}
+ let apagou=false;
+ if(st._rowId){try{const r=await sbFetch('louvor_avisos?id=eq.'+st._rowId,{method:'DELETE'});
+   apagou=Array.isArray(r)&&r.length>0;}catch(e){}}
+ if(!apagou){try{await sbFetch('louvor_avisos',{method:'POST',body:JSON.stringify(
+   {titulo:'__story_apagar__',texto:JSON.stringify({id:st.id,ts:st.ts,apagadoEm:Date.now()})})});
+   apagou=true;}catch(e){}}
+ storiesCache=storiesCache.filter(x=>!(x.id===st.id&&x.ts===st.ts));
+ storyLista=storyLista.filter(x=>x!==st);
+ fecharStory();irInicio();
+ if(!apagou)alert('Story excluído neste aparelho, mas o banco não respondeu agora.');}
 function fecharStory(semAtualizar){if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
  storyPausado=false;
  const v=$('storyViewer');if(v)v.remove();
@@ -653,7 +670,7 @@ function verConta(){if(sbUser){
  <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span>
  <div class="row"><button onclick="editarPerfil()">✏️ Editar perfil</button></div>
  <div id="formEditarPerfil"></div></div>
- <div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45)" onclick="sairConta()">🚪 Sair do app</button></div>`;return;}
+`;return;}
  telaAuth='inicio';verAuth();}
 
 function editarPerfil(){const f=$('formEditarPerfil');if(!f)return;
@@ -676,7 +693,6 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
  const coresFundo=['','#111111','#ffffff','#2e3b28','#e6ddf2','#f7e3ea','#241055','#f5f2ff','#1c1c1e'];
  const fonteAtual=(LISTA_FONTES.find(f=>f[0]===prefs.fonte)||LISTA_FONTES[0])[1];
  $('app').innerHTML=`<h2>⚙️ Configurações do app</h2>
- ${sbUser?`<div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45);font-size:18px;padding:16px" onclick="sairConta()">🚪 Sair do app</button></div>`:''}
  <div class="card">
  <label class="mini-check"><input type="checkbox" ${prefs.notificacoes?'checked':''} onchange="alternarNotificacoes(this.checked)"> 🔔 Notificações ativadas</label>
  <label>Tema</label><div class="row" style="margin:0 0 12px">
@@ -695,9 +711,7 @@ function verConfig(){const cores=['#111111','#ffffff','#4a5d3a','#6b7f5e','linea
  <button onclick="salvarObsEscala()">Salvar observação</button>
  `:''}
  <div class="row"><button class="btn2" onclick="mostrarTutorial()">▶ Ver tutorial de novo</button></div>
- </div>
- ${sbUser?`<div class="card"><button class="btn2" style="width:100%;color:#fca5a5;border-color:rgba(248,113,113,.45);font-size:18px;padding:16px" onclick="sairConta()">🚪 Sair do app</button>
- </div>`:''}`;}
+ </div>`;}
 function atualizarPrevia(){const b=$('previaBotao'),t=$('previaTexto'),pv=$('previaConfig');if(b)b.style.background=prefs.corBotao;if(t){t.style.color=prefs.corLetra||'';t.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;}if(pv&&prefs.corFundo)pv.style.background=prefs.corFundo;}
 function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
