@@ -1110,12 +1110,18 @@ function htmlLetra(i){const salvo=lerLetra(i),rasc=lerRascunhoLetra(i);
  return `<div class="card letra-card" id="letraCard"><h3>🎤 Letra — música nº ${numeroMusica(i)}</h3>
  <textarea id="letraInteira" rows="18" data-alterada="${rasc?'1':'0'}" placeholder="Cole a letra inteira aqui…" oninput="letraAlterada(${i})">${esc(texto)}</textarea>
  ${linha}</div>`;}
+function slugVagalume(t){return norm(t).replace(/\([^)]*\)/g,' ').replace(/\b(feat|ft|part)\b.*$/,'').replace(/&/g,' e ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
+function urlBuscaVagalume(i){return 'https://www.google.com/search?q='+encodeURIComponent('letra '+MUSICAS[i].nome+' '+(MUSICAS[i].artista||''));}
+function urlLetraMus(i){const a=slugVagalume(MUSICAS[i].artista||''),m=slugVagalume(MUSICAS[i].nome||'');
+ return a&&m?`https://www.letras.mus.br/${a}/${m}/`:urlBuscaVagalume(i);}
+function urlLetraVagalume(i){const a=slugVagalume(MUSICAS[i].artista||''),m=slugVagalume(MUSICAS[i].nome||'');
+ return a&&m?`https://www.vagalume.com.br/${a}/${m}.html`:urlBuscaVagalume(i);}
 function acoesLetra(i,salva){const texto=textoLetraAtual(i),slides=slidesDaLetra(texto);
  const compartilhar=texto.trim()?`<button class="btn2" onclick="compartilharLetraNoChat(${i})">💬 Compartilhar letra no chat</button>`:'';
  const descartar=lerRascunhoLetra(i)?`<button class="btn2" onclick="descartarRascunhoLetra(${i})">Descartar recebida</button>`:'';
  if(salva&&slides.length&&!lerRascunhoLetra(i))
   return `<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar slides (${slides.length})</button> ${compartilhar}`;
- const pegar=!texto.trim()?`<a class="btn btn-destaque" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://www.vagalume.com.br/search.php?q=${encodeURIComponent(MUSICAS[i].nome+' '+(MUSICAS[i].artista||''))}">🔎 Pegar a letra agora pro app</a> `:'';
+ const pegar=!texto.trim()?`<a class="btn btn-destaque" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="${urlLetraVagalume(i)}">🔎 Pegar a letra agora pro app</a> <a class="btn2" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="${urlLetraMus(i)}">Letras.mus.br</a> <a class="btn2" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="${urlBuscaVagalume(i)}">Buscar no Google</a> `:'';
  return `${pegar}<button class="btn-destaque" onclick="salvarLetra(${i})">💾 Salvar letra</button> ${descartar} ${compartilhar}`;}
 function atualizarAcoesLetra(i,salva,status){
  document.querySelectorAll('.letra-acoes').forEach(el=>{el.innerHTML=acoesLetra(i,salva);});
