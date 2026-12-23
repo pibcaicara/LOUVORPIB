@@ -1,38 +1,63 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Louvor PIB no Caiçara</title><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#0a1120">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1020;color:#f5f7ff;font-size:18px}
-header{padding:22px 18px 10px;background:linear-gradient(160deg,#16224d,#0b1020)}
-header h1{margin:0;font-size:28px}header p{margin:4px 0 0;color:#aeb9dd}
-main{padding:14px 14px 110px;max-width:760px;margin:auto}
-.card{background:#141c38;border:1px solid #26325f;border-radius:18px;padding:16px;margin:12px 0}
-input,select,textarea{width:100%;padding:15px;border-radius:14px;border:1px solid #33427a;background:#0e1530;color:#fff;font-size:18px;margin:6px 0}
-button,.btn{background:linear-gradient(135deg,#f5b301,#ff7847);color:#161006;border:0;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block}
-.btn2{background:#22305e;color:#fff}
-.item{display:flex;gap:14px;align-items:center;background:#141c38;border:1px solid #26325f;border-radius:16px;padding:14px;margin:10px 0;cursor:pointer}
-.num{background:#f5b301;color:#161006;font-weight:900;border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:19px}
-.item b{font-size:19px}.sub{color:#aeb9dd;font-size:15px}.tom{background:#22305e;border-radius:99px;padding:3px 10px;font-size:14px;font-weight:700}
-nav{position:fixed;left:0;right:0;bottom:0;background:#0e1530ee;border-top:1px solid #26325f;display:flex;z-index:50}
-nav button{flex:1;background:none;color:#aeb9dd;border-radius:0;padding:14px 4px;font-size:16px}
-nav button.on{color:#f5b301}
+:root{--bg:#0a1120;--card:#111c33;--card2:#16233f;--text:#f2f5fb;--muted:#9fb0cc;--accent:#f5a623;--border:#24365c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:19px}
+body.tema-claro{--bg:#f4f6fb;--card:#ffffff;--card2:#eef2f9;--text:#14213d;--muted:#5a6b8c;--border:#d5deee}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 110px}
+header.top{position:sticky;top:0;z-index:50;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 0 12px}
+header.top strong{font-size:19px}header.top small{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin:0 0 12px}
+input,select,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:18px;margin:5px 0 12px}
+button,.btn{display:inline-block;border:none;border-radius:12px;padding:13px 18px;font-size:18px;font-weight:700;cursor:pointer;background:#0d0d10;color:#fff;border:1px solid #2a2a30;text-decoration:none;font-family:inherit}
+body.tema-claro button,body.tema-claro .btn{background:#14141a}
+.btn2,button.btn2{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-destaque{background:var(--accent)!important;color:#1a1206!important;border:none!important}
+.item{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
+.num{background:var(--accent);color:#161006;font-weight:900;border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:19px}
+.item b{font-size:19px}.sub{color:var(--muted);font-size:15px}.tom{background:var(--card2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:14px;font-weight:700}
 iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#000}
-pre{white-space:pre-wrap;font-family:inherit;font-size:19px;line-height:1.55}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
-label{font-size:15px;color:#aeb9dd}
+pre{white-space:pre-wrap;font-family:inherit;font-size:20px;line-height:1.55}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+label{font-size:15px;color:var(--muted)}
 .check{display:flex;gap:10px;align-items:center;padding:8px 0}.check input{width:auto;transform:scale(1.4)}
+h2{font-size:24px}h3{font-size:20px}
+.menu-fundo{position:fixed;left:0;right:0;top:64px;bottom:0;background:rgba(0,0,0,.55);z-index:70}
+.menu-lateral{width:68%;max-width:270px;max-height:100%;background:var(--card);padding:12px;overflow-y:auto;border-radius:0 0 18px 0;animation:menuEntra .28s ease-out}
+@keyframes menuEntra{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+.menu-item{width:100%;text-align:left;margin-bottom:8px;padding:14px 12px;font-size:18px;opacity:0;animation:itemEntra .35s ease-out forwards;background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.menu-item.on{background:var(--accent);color:#1a1206}
+@keyframes itemEntra{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+.foto-anel{display:block;width:90px;height:90px;margin:0 auto 6px;border-radius:50%;padding:3px;background:#8a94a6}
+.foto-anel.pendente{background:linear-gradient(45deg,#feda75,#fa7e1e,#d62976,#962fbf)}
+.foto-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid var(--card)}
+.foto-iniciais{display:flex;width:100%;height:100%;border-radius:50%;background:var(--card2);align-items:center;justify-content:center;font-size:30px;font-weight:900;border:3px solid var(--card)}
+.botao-grande{width:100%;text-align:left;padding:20px 16px;font-size:21px;margin-bottom:12px;border-radius:16px;background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.botao-grande small{display:block;color:var(--muted);font-size:15px;font-weight:400;margin-top:3px}
+.voltar{position:fixed;left:14px;bottom:18px;z-index:85;width:52px;height:52px;border-radius:50%;background:#ffffff;color:#0a1120;border:2px solid #0a1120;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);padding:0}
 </style></head><body>
-<header><h1>🎶 Louvor PIB no Caiçara</h1><p>Ministério de Louvor · escalas, cifras e vocal</p></header>
+<div class="wrap">
+<header class="top">
+<button class="btn2" style="font-size:20px;padding:6px 12px" onclick="abrirMenu()">☰</button>
+<div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
+</header>
+<div id="menu"></div>
 <main id="app"></main>
-<nav id="nav"></nav>
+</div>
+<button id="voltar" class="voltar" aria-label="Voltar" style="display:none" onclick="voltarTela()">⬅</button>
+
 <script>
 const MUSICAS=[{"nome": "Tudo é Perda", "artista": "Felipe Rodrigues", "tom": "", "link": "https://www.youtube.com/watch?v=qxzQR5uwWsk", "origem": "Base Sinfonia"}, {"nome": "A Ele a Glória", "artista": "Felipe Rodrigues", "tom": "", "link": "https://www.youtube.com/watch?v=ksmAoV68ksw", "origem": "Base Sinfonia"}, {"nome": "Pelo Sangue", "artista": "Renascer Praise", "tom": "", "link": "https://www.youtube.com/watch?v=voVCOqZ59og", "origem": "Base Sinfonia"}, {"nome": "Habito no Abrigo", "artista": "Trazendo a Arca", "tom": "", "link": "https://www.youtube.com/watch?v=EimRsDtUw1s", "origem": "Base Sinfonia"}, {"nome": "Oh Quão Lindo Esse Nome É", "artista": "Coral Kemuel", "tom": "", "link": "https://www.youtube.com/watch?v=dALpdIQu79c", "origem": "Base Sinfonia"}, {"nome": "Canção do Apocalipse", "artista": "Diante do Trono", "tom": "", "link": "https://www.youtube.com/watch?v=5-UHfUMarQk", "origem": "Base Sinfonia"}, {"nome": "Senhor, Te Quero", "artista": "Vineyard", "tom": "", "link": "https://www.youtube.com/watch?v=8ZylBo6Zv18", "origem": "Base Sinfonia"}, {"nome": "Galileu", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/results?search_query=Galileu+Fernandinho", "origem": "Base Sinfonia"}, {"nome": "O Escudo", "artista": "Voz da Verdade", "tom": "", "link": "https://www.youtube.com/watch?v=mIH1htRETfE", "origem": "Base Sinfonia"}, {"nome": "Filho do Deus Vivo", "artista": "Nívea Soares", "tom": "", "link": "https://www.youtube.com/watch?v=IKmgT0c9Ob8", "origem": "Base Sinfonia"}, {"nome": "Ousado Amor", "artista": "Isaías Saad", "tom": "Gm", "link": "https://youtu.be/KMA2bneyx_Q", "origem": "Base Sinfonia"}, {"nome": "Único", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/results?search_query=%C3%9Anico+Fernandinho", "origem": "Base Sinfonia"}, {"nome": "Pai Nosso", "artista": "Ministério Cristo Vivo", "tom": "", "link": "https://www.youtube.com/results?search_query=Pai+Nosso+Minist%C3%A9rio+Cristo+Vivo", "origem": "Base Sinfonia"}, {"nome": "Pai Nosso", "artista": "Ministério Pedras Vivas", "tom": "", "link": "https://www.youtube.com/results?search_query=Pai+Nosso+Minist%C3%A9rio+Pedras+Vivas", "origem": "Base Sinfonia"}, {"nome": "Clamo Jesus", "artista": "Paulo César Baruk", "tom": "", "link": "https://www.youtube.com/results?search_query=Clamo+Jesus+Paulo+C%C3%A9sar+Baruk", "origem": "Base Sinfonia"}, {"nome": "Estamos de Pé", "artista": "Marcus Salles", "tom": "", "link": "https://www.youtube.com/results?search_query=Estamos+de+P%C3%A9+Marcus+Salles", "origem": "Base Sinfonia"}, {"nome": "Autor da Vida", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/results?search_query=Autor+da+Vida+Aline+Barros", "origem": "Base Sinfonia"}, {"nome": "Poder pra Salvar", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/results?search_query=Poder+pra+Salvar+Aline+Barros", "origem": "Base Sinfonia"}, {"nome": "Cristo Venceu", "artista": "Junta de Missões Mundiais", "tom": "", "link": "https://www.youtube.com/watch?v=LBX6IJX0jm0", "origem": "Base Sinfonia"}, {"nome": "Tua Graça Me Basta", "artista": "Ministério Apascentar", "tom": "", "link": "https://www.youtube.com/results?search_query=Tua+Gra%C3%A7a+Me+Basta+Minist%C3%A9rio+Apascentar", "origem": "Base Sinfonia"}, {"nome": "Vitória no Deserto", "artista": "Aline Barros", "tom": "G", "link": "https://www.youtube.com/results?search_query=Vit%C3%B3ria+no+Deserto+Aline+Barros", "origem": "Base Sinfonia"}, {"nome": "Se Eu Me Humilhar", "artista": "Discopraise", "tom": "", "link": "https://www.youtube.com/results?search_query=Se+Eu+Me+Humilhar+Discopraise", "origem": "Base Sinfonia"}, {"nome": "Sobre as Águas", "artista": "Davi Sacer", "tom": "", "link": "https://www.youtube.com/results?search_query=Sobre+as+%C3%81guas+Davi+Sacer", "origem": "Base Sinfonia"}, {"nome": "Jó", "artista": "Midian Lima", "tom": "", "link": "https://www.youtube.com/results?search_query=J%C3%B3+Midian+Lima", "origem": "Base Sinfonia"}, {"nome": "Grande Deus", "artista": "Trazendo a Arca", "tom": "", "link": "https://www.youtube.com/results?search_query=Grande+Deus+Trazendo+a+Arca", "origem": "Base Sinfonia"}, {"nome": "Serás Sempre Deus", "artista": "Trazendo a Arca", "tom": "", "link": "https://www.youtube.com/results?search_query=Ser%C3%A1s+Sempre+Deus+Trazendo+a+Arca", "origem": "Base Sinfonia"}, {"nome": "Vai Valer a Pena", "artista": "Livres para Adorar", "tom": "", "link": "https://www.youtube.com/results?search_query=Vai+Valer+a+Pena+Livres+para+Adorar", "origem": "Base Sinfonia"}, {"nome": "Eu Quero Descer", "artista": "Nani Azevedo", "tom": "", "link": "https://www.youtube.com/results?search_query=Eu+Quero+Descer+Nani+Azevedo", "origem": "Base Sinfonia"}, {"nome": "Jesus", "artista": "Arianne", "tom": "", "link": "https://www.youtube.com/watch?v=nOjG0mjX7Z8", "origem": "Base Sinfonia"}, {"nome": "Família", "artista": "Régis Danese", "tom": "", "link": "https://www.youtube.com/results?search_query=Fam%C3%ADlia+R%C3%A9gis+Danese", "origem": "Base Sinfonia"}, {"nome": "Eu e Minha Casa", "artista": "André Valadão", "tom": "", "link": "https://www.youtube.com/results?search_query=Eu+e+Minha+Casa+Andr%C3%A9+Valad%C3%A3o", "origem": "Base Sinfonia"}, {"nome": "Quão Grande é o Meu Deus", "artista": "Soraya Moraes", "tom": "", "link": "https://www.youtube.com/results?search_query=Qu%C3%A3o+Grande+%C3%A9+o+Meu+Deus+Soraya+Moraes", "origem": "Base Sinfonia"}, {"nome": "Águas Purificadoras", "artista": "Diante do Trono", "tom": "", "link": "https://www.youtube.com/watch?v=e-QIQWy43wk", "origem": "Base Sinfonia"}, {"nome": "Quão Grande é o Meu Deus", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/results?search_query=Qu%C3%A3o+Grande+%C3%A9+o+Meu+Deus+Fernandinho", "origem": "Base Sinfonia"}, {"nome": "Tu És Bom", "artista": "Adoração & Adoradores", "tom": "", "link": "https://www.youtube.com/results?search_query=Tu+%C3%89s+Bom+Adora%C3%A7%C3%A3o+%26+Adoradores", "origem": "Base Sinfonia"}, {"nome": "O Que Sua Glória Fez Comigo", "artista": "Fernanda Brum", "tom": "", "link": "https://www.youtube.com/results?search_query=O+Que+Sua+Gl%C3%B3ria+Fez+Comigo+Fernanda+Brum", "origem": "Base Sinfonia"}, {"nome": "Bondade de Deus", "artista": "Isaías Saad", "tom": "D", "link": "https://youtu.be/Odx8ple6obI", "origem": "Base Sinfonia"}, {"nome": "Me Derramar", "artista": "David Quinlan", "tom": "", "link": "https://www.youtube.com/results?search_query=Me+Derramar+David+Quinlan", "origem": "Base Sinfonia"}, {"nome": "Abre os Olhos do Meu Coração", "artista": "David Quinlan", "tom": "", "link": "https://www.youtube.com/results?search_query=Abre+os+Olhos+do+Meu+Cora%C3%A7%C3%A3o+David+Quinlan", "origem": "Base Sinfonia"}, {"nome": "Diante da Cruz", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/results?search_query=Diante+da+Cruz+Aline+Barros", "origem": "Base Sinfonia"}, {"nome": "Vai Valer a Pena", "artista": "Livres para Adorar (versão)", "tom": "", "link": "https://www.youtube.com/results?search_query=Vai+Valer+a+Pena+Livres+para+Adorar+%28vers%C3%A3o%29", "origem": "Base Sinfonia"}, {"nome": "Restitui", "artista": "Toque no Altar", "tom": "", "link": "https://www.youtube.com/results?search_query=Restitui+Toque+no+Altar", "origem": "Base Sinfonia"}, {"nome": "Nosso Deus", "artista": "Marcus Salles", "tom": "", "link": "https://www.youtube.com/results?search_query=Nosso+Deus+Marcus+Salles", "origem": "Base Sinfonia"}, {"nome": "Nada Além do Sangue", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=csPaNdL6ndA", "origem": "Base Sinfonia"}, {"nome": "Vim para Adorar-Te", "artista": "Adoração & Adoradores", "tom": "", "link": "https://www.youtube.com/results?search_query=Vim+para+Adorar-Te+Adora%C3%A7%C3%A3o+%26+Adoradores", "origem": "Base Sinfonia"}, {"nome": "O Grande Eu Sou", "artista": "Nazareno Central", "tom": "", "link": "https://www.youtube.com/results?search_query=O+Grande+Eu+Sou+Nazareno+Central", "origem": "Base Sinfonia"}, {"nome": "Se Não For pra Te Adorar", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=_ll1-KpaWf0", "origem": "Base Sinfonia"}, {"nome": "Jesus, Filho de Deus", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=_G_xbDaSDEQ", "origem": "Base Sinfonia"}, {"nome": "Os Planos de Deus", "artista": "Samuel Messias e Sarah Farias", "tom": "", "link": "https://www.youtube.com/watch?v=6dp-zcoy_kM", "origem": "Base Sinfonia"}, {"nome": "Jesus em Tua Presença", "artista": "Quatro por Um", "tom": "", "link": "https://www.youtube.com/watch?v=aMpM68cb5MY", "origem": "Base Sinfonia"}, {"nome": "Um Chamado", "artista": "Marcus Salles", "tom": "", "link": "https://www.youtube.com/results?search_query=Um+Chamado+Marcus+Salles", "origem": "Base Sinfonia"}, {"nome": "Vou Te Alegrar", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/results?search_query=Vou+Te+Alegrar+Aline+Barros", "origem": "Base Sinfonia"}, {"nome": "Tudo é Perda + Quem É Esse", "artista": "Felipe Rodrigues", "tom": "F", "link": "https://www.youtube.com/results?search_query=Tudo+%C3%A9+Perda+%2B+Quem+%C3%89+Esse+Felipe+Rodrigues", "origem": "Base Sinfonia"}, {"nome": "Nome Sobre Todo Nome", "artista": "Casa de Davi", "tom": "", "link": "https://www.youtube.com/watch?v=6HcMEtbb5mQ", "origem": "Base Sinfonia"}, {"nome": "Maravilhosa Graça", "artista": "Comunidade da Graça", "tom": "", "link": "https://www.youtube.com/watch?v=eARJSLVoqxc", "origem": "Base Sinfonia"}, {"nome": "Porque Ele Vive", "artista": "André Valadão", "tom": "A", "link": "https://youtu.be/s3TzMYVjxtE", "origem": "Base Sinfonia"}, {"nome": "Caminho no Deserto", "artista": "Soraya Moraes", "tom": "", "link": "https://www.youtube.com/results?search_query=Caminho+no+Deserto+Soraya+Moraes", "origem": "Base Sinfonia"}, {"nome": "Para que Todo Brasil Ouça", "artista": "Junta de Missões Nacionais", "tom": "", "link": "https://www.youtube.com/results?search_query=Para+que+Todo+Brasil+Ou%C3%A7a+Junta+de+Miss%C3%B5es+Nacionais", "origem": "Base Sinfonia"}, {"nome": "Seremos Um", "artista": "Filhos do Homem", "tom": "E", "link": "https://www.youtube.com/watch?v=MYL7a2HG9WQ", "origem": "Repertório"}, {"nome": "Sou um Milagre", "artista": "Voz da Verdade", "tom": "C (sobe para D)", "link": "https://www.youtube.com/results?search_query=Sou+um+Milagre+Voz+da+Verdade", "origem": "Repertório"}, {"nome": "1000 Graus", "artista": "Renascer Praise", "tom": "C", "link": "https://www.youtube.com/watch?v=nF9tfZsgfrA", "origem": "Repertório"}, {"nome": "Na Corte do Egito", "artista": "Trazendo a Arca", "tom": "Dm", "link": "https://www.youtube.com/results?search_query=Na+Corte+do+Egito+Trazendo+a+Arca", "origem": "Repertório"}, {"nome": "Vencendo Vem Jesus", "artista": "Hino 112", "tom": "C", "link": "https://www.youtube.com/results?search_query=Hino+112+Vencendo+Vem+Jesus", "origem": "Repertório"}, {"nome": "Meu Alvo", "artista": "Kleber Lucas", "tom": "Bb", "link": "https://www.youtube.com/results?search_query=Meu+Alvo+Kleber+Lucas", "origem": "Repertório"}, {"nome": "Deus de Promessas", "artista": "Toque no Altar", "tom": "C", "link": "https://youtu.be/03QIkzzom1s", "origem": "Repertório"}, {"nome": "Celebre ao Rei", "artista": "Ministério Unção de Deus", "tom": "C", "link": "https://www.youtube.com/results?search_query=Celebre+ao+Rei+Ministerio+Uncao+de+Deus", "origem": "Repertório"}, {"nome": "Eu Vou Me Derreter", "artista": "Comunidade da Zona Sul", "tom": "G", "link": "https://www.youtube.com/watch?v=dFhMfSh1rak", "origem": "Repertório"}, {"nome": "Grande É o Senhor", "artista": "Adhemar de Campos", "tom": "A", "link": "https://youtu.be/4_rv9Jmgc78", "origem": "Repertório"}, {"nome": "Sou Feliz com Cristo", "artista": "", "tom": "D", "link": "https://youtu.be/KDwLnDKRgpM", "origem": "Repertório"}, {"nome": "Caminho no Deserto (Way Maker)", "artista": "", "tom": "G#m/B", "link": "https://youtu.be/xDR4vQtArMo", "origem": "Repertório"}, {"nome": "És Tu Única Razão", "artista": "", "tom": "D", "link": "https://youtu.be/9SYRUxsqAnU", "origem": "Repertório"}, {"nome": "Rio de Deus", "artista": "", "tom": "C", "link": "https://youtu.be/G8hhXsPl-Mw", "origem": "Repertório"}, {"nome": "Adorador por Excelência", "artista": "", "tom": "A", "link": "https://youtu.be/JV2LHHD3cGw", "origem": "Repertório"}, {"nome": "Bendito Eu Serei", "artista": "", "tom": "Bb", "link": "https://youtu.be/OmwdJpbemcs", "origem": "Repertório"}, {"nome": "Meu Maior Prazer", "artista": "", "tom": "", "link": "https://youtu.be/MjH9h8jEU3Y", "origem": "Repertório"}, {"nome": "Confiarei em Ti, Senhor", "artista": "", "tom": "", "link": "https://youtu.be/eTNvYEj_Bgs", "origem": "Repertório"}, {"nome": "Voltar ao Primeiro Amor", "artista": "", "tom": "", "link": "https://youtu.be/NSC968_o3Xo", "origem": "Repertório"}, {"nome": "Cria em Mim, Ó Deus", "artista": "", "tom": "", "link": "https://youtu.be/6XQrYQujlbs", "origem": "Repertório"}, {"nome": "Rendido Estou", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/watch?v=iXTCIBAHq7Q", "origem": "Repertório"}, {"nome": "Pode Morar Aqui", "artista": "Theo Rubia", "tom": "", "link": "https://www.youtube.com/watch?v=n0fDvJAyrQ8", "origem": "Repertório"}, {"nome": "Eu Vou Construir", "artista": "Juliano Son", "tom": "", "link": "https://www.youtube.com/watch?v=1htnqzaKLP8", "origem": "Repertório"}, {"nome": "A Boa Parte", "artista": "Fhop Music / Nívea Soares", "tom": "", "link": "https://www.youtube.com/watch?v=dlGOiuxSzVw", "origem": "Repertório"}, {"nome": "Quando o Vento Soprar", "artista": "Beno César", "tom": "", "link": "https://www.youtube.com/watch?v=fE0JVkEMz3w", "origem": "Repertório"}, {"nome": "Te Agradeço", "artista": "Kleber Lucas", "tom": "", "link": "https://www.youtube.com/watch?v=dv-TIDrD6m0", "origem": "Repertório"}, {"nome": "Grato Sou", "artista": "DROPS", "tom": "", "link": "https://www.youtube.com/watch?v=Yo9G3hvl_UI", "origem": "Repertório"}, {"nome": "É Ele", "artista": "DROPS", "tom": "", "link": "https://www.youtube.com/watch?v=L3b2gRB7YVc", "origem": "Repertório"}, {"nome": "A Mesa", "artista": "Eli Soares", "tom": "", "link": "https://www.youtube.com/watch?v=J5eGCfesRbw", "origem": "Repertório"}, {"nome": "Santo Pra Sempre", "artista": "Gabriel Guedes", "tom": "", "link": "https://www.youtube.com/watch?v=ijNCc7ICCck", "origem": "Repertório"}, {"nome": "Só Tu És Santo", "artista": "Morada", "tom": "", "link": "https://www.youtube.com/watch?v=REJGnZQIFnA", "origem": "Repertório"}, {"nome": "Rompendo em Fé", "artista": "Comunidade da Zona Sul", "tom": "", "link": "https://www.youtube.com/watch?v=pUxWGafvFQw", "origem": "Repertório"}, {"nome": "Todavia Me Alegrarei", "artista": "Leandro Soares", "tom": "", "link": "https://www.youtube.com/watch?v=rNBedSCKwVc", "origem": "Repertório"}, {"nome": "Jesus, o Plano Perfeito", "artista": "Renascer Praise", "tom": "", "link": "https://www.youtube.com/watch?v=PyiHJ82yUUM", "origem": "Repertório"}, {"nome": "Teu Amor Não Falha", "artista": "Nívea Soares", "tom": "", "link": "https://www.youtube.com/watch?v=3q-pRKf-VaQ", "origem": "Repertório"}, {"nome": "Que Se Abram os Céus", "artista": "Nívea Soares", "tom": "", "link": "https://www.youtube.com/watch?v=kXKwkQk528A", "origem": "Repertório"}, {"nome": "Cantarei Teu Amor Pra Sempre", "artista": "IBAB", "tom": "", "link": "https://www.youtube.com/watch?v=P468r4blPxo", "origem": "Repertório"}, {"nome": "Atrai o Meu Coração", "artista": "DROPS INA", "tom": "", "link": "https://www.youtube.com/watch?v=2PYiQGN-KAc", "origem": "Repertório"}, {"nome": "Digno de Tudo + Te Exaltamos", "artista": "Emaús Music", "tom": "", "link": "https://www.youtube.com/watch?v=cQlEODXxnu0", "origem": "Repertório"}, {"nome": "Escape", "artista": "Renascer Praise", "tom": "", "link": "https://www.youtube.com/watch?v=vM2A2XEm9TE", "origem": "Repertório"}, {"nome": "Te Louvarei", "artista": "", "tom": "", "link": "https://www.youtube.com/watch?v=ori3KoKbW7E", "origem": "Repertório"}, {"nome": "Desejo do Meu Coração", "artista": "", "tom": "", "link": "https://www.youtube.com/watch?v=H8shbBY_8bc", "origem": "Repertório"}, {"nome": "Digno de Tudo", "artista": "Sarah Oliveira", "tom": "", "link": "https://www.youtube.com/watch?v=OyDKAhdAP9U", "origem": "Repertório"}, {"nome": "Um Novo Dia", "artista": "Get Worship", "tom": "", "link": "https://www.youtube.com/watch?v=6NvkZY-va0E", "origem": "Repertório"}, {"nome": "Salvador Maravilhoso", "artista": "IBAB Celebração", "tom": "", "link": "https://www.youtube.com/watch?v=LqaP7w4g4kw", "origem": "Repertório"}, {"nome": "Tu És Deus (a Ele)", "artista": "O Canto das Igrejas", "tom": "", "link": "https://www.youtube.com/watch?v=jef2-gHkENw", "origem": "Repertório"}, {"nome": "É o Teu Povo", "artista": "IPALPHA", "tom": "", "link": "https://www.youtube.com/watch?v=7DH_tKN_n-g", "origem": "Repertório"}, {"nome": "Eu Tenho Você", "artista": "Marcelo Markes", "tom": "", "link": "https://www.youtube.com/watch?v=bWUaznyZLd0", "origem": "Repertório"}, {"nome": "Nada Pode Calar Um Adorador + Com Muito Louvor", "artista": "Eyshila e Cassiane", "tom": "", "link": "https://www.youtube.com/watch?v=C4UYjB0vyv0", "origem": "Repertório"}, {"nome": "Reina em Mim", "artista": "Vineyard", "tom": "", "link": "https://www.youtube.com/watch?v=bpabvrhSJ6Y", "origem": "Repertório"}, {"nome": "Vitorioso És", "artista": "Sarah Oliveira", "tom": "", "link": "https://www.youtube.com/watch?v=iXyYOx8c4fg", "origem": "Repertório"}, {"nome": "Alfa e Ômega", "artista": "Marine Friesen", "tom": "", "link": "https://www.youtube.com/watch?v=EpTpoutr1IY", "origem": "Repertório"}, {"nome": "Emaús", "artista": "Morada", "tom": "", "link": "https://www.youtube.com/watch?v=E7xfmBoevWE", "origem": "Repertório"}, {"nome": "O Fogo Arderá", "artista": "Alexsander Lucio", "tom": "", "link": "https://www.youtube.com/watch?v=Bqc6B5LzTN0", "origem": "Repertório"}, {"nome": "Olha Pra Mim", "artista": "Toque no Altar", "tom": "", "link": "https://www.youtube.com/watch?v=YpUaakrUuNo", "origem": "Repertório"}, {"nome": "Jeová Jireh", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/watch?v=QZDCWaznWaM", "origem": "Repertório"}, {"nome": "Santo Espírito", "artista": "Laura Souguellis", "tom": "", "link": "https://www.youtube.com/watch?v=J2rTdu7vqTE", "origem": "Repertório"}, {"nome": "Consagração / Louvor ao Rei", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/watch?v=IsRkz3XPtOc", "origem": "Repertório"}, {"nome": "Uma Nova História", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=SdkWBHLHTgg", "origem": "Repertório"}, {"nome": "Ele É Exaltado + Grande É o Senhor", "artista": "MARSENA", "tom": "", "link": "https://www.youtube.com/watch?v=53B0ih9-dk0", "origem": "Repertório"}, {"nome": "Ao Único", "artista": "Aline Barros", "tom": "", "link": "https://www.youtube.com/watch?v=60CuZyzGf5U", "origem": "Repertório"}, {"nome": "Tu És Fiel", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=SHRorOmuB98", "origem": "Repertório"}, {"nome": "Grandioso És Tu", "artista": "Fernandinho", "tom": "", "link": "https://www.youtube.com/watch?v=_tYCgXkgl3A", "origem": "Repertório"}];
 const SENHA_LIDER='louvor123';
 const SB_URL='https://gnclbcugggauzkfdhhlw.supabase.co';
 const SB_KEY='sb_publishable_P4GPBGsw31kWMB_cLSxUyQ_vXuM6y0b';
 const VAPID_PUB='BBuTW0VghUA3toYM4DWXSTKH17rDr08TlwUmfaCKVkYo5pshGJx9yiQ3dvtnxnuQv1CQxOr43ubPIG7_oHmEb3Q';
-let aba='inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null;
+let aba=localStorage.getItem('louvor-tela')||'inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null,historico=[];
+let fotoUsuario=localStorage.getItem('louvor-foto')||'';
+let tema=localStorage.getItem('louvor-tema')||'escuro';
+if(!['inicio','escalas','cifras','vocal','avisos','conta','lider'].includes(aba))aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbUser=null,perfil=null;
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
@@ -78,39 +103,82 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
    culto:x.culto,equipe:x.equipe||'',musicas:Array.isArray(x.musicas)?x.musicas:[]}));}catch(e){}
  try{const rows=await sbFetch('louvor_avisos?select=*&order=criado_em.desc&limit=10');
   if(Array.isArray(rows))avisosDB=rows;}catch(e){}
- if(aba==='inicio')render();}
+ if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();}
 async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{method:'POST',
  body:JSON.stringify({titulo,texto})});}catch(e){}}
-function nav(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['conta','👤 Conta'],['lider','👑 Líder']];
- $('nav').innerHTML=itens.map(i=>`<button class="${aba===i[0]?'on':''}" onclick="ir('${i[0]}')">${i[1]}</button>`).join('');}
-function ir(a){aba=a;atual=null;render();window.scrollTo(0,0)}
-function render(){nav();({inicio:verInicio,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),conta:verConta,lider:verLider}[aba])();}
+function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
+function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)return '👤';
+ return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
+function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
+ return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
+function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);}
+function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
+function abrirMenu(){const itens=[['inicio','🏠 Início'],['escalas','📅 Escalas'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['lider','👑 Líder']];
+ $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
+ <div style="text-align:center;margin-bottom:12px">
+ <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
+ <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
+ <small class="sub">PIB no Caiçara</small></div>
+ ${itens.map((i,x)=>`<button class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
+ <div class="row" style="margin-top:10px">
+ <button class="btn2" style="flex:1" onclick="trocarTema('escuro')">🌙 Preto</button>
+ <button class="btn2" style="flex:1" onclick="trocarTema('claro')">☀️ Branco</button></div>
+ </div></div>`;}
+function fecharMenu(){$('menu').innerHTML='';}
+function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
+ localStorage.setItem('louvor-tela',aba);localStorage.removeItem('louvor-musica');render();window.scrollTo(0,0);}
+function voltarTela(){const ant=historico.pop();
+ if(ant){aba=ant.aba;atual=ant.atual;}
+ else if(atual!==null){atual=null;}
+ else aba='inicio';
+ localStorage.setItem('louvor-tela',aba);
+ if(atual!==null)localStorage.setItem('louvor-musica',atual);else localStorage.removeItem('louvor-musica');
+ render();window.scrollTo(0,0);}
+function render(){aplicarTema();$('voltar').style.display=(aba==='inicio'&&atual===null)?'none':'block';
+ if(atual!==null){abrir(atual,true);return;}
+ ({inicio:verInicio,escalas:verEscalas,cifras:()=>verLista('cifras'),vocal:()=>verLista('vocal'),avisos:verAvisos,conta:verConta,lider:verLider}[aba])();}
 function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><br>
  <span class="sub">Faça seu cadastro pra receber os avisos e o lembrete da manhã com seu nome.</span>
  <div class="row"><button onclick="ir('conta')">Entrar / Criar conta</button></div></div>`;
  const h=new Date().getHours();
- return `<div class="card"><b style="font-size:21px">Oi, ${esc(primeiroNome())}! 🙏</b><br>
+ return `<div class="card"><b style="font-size:21px">${saudacao()}, ${esc(primeiroNome())}! 🙏</b><br>
  <span class="sub">${esc(perfil?perfil.funcao||'':'')}${perfil&&perfil.genero?' · '+(perfil.genero==='irma'?'Irmã':'Irmão'):''}</span>
  ${h>=5&&h<12?`<p>${esc(msgManha())}</p>`:''}
- <div class="row"><button onclick="ativarNotificacoes()">🔔 Ativar notificações</button>
+ <div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Ativar notificações</button>
  <button class="btn2" onclick="sairConta()">Sair</button></div></div>`;}
-function verInicio(){const e=escalas();
- $('app').innerHTML=cardConta()
- +(avisosDB.length?`<h2>📣 Avisos</h2>`+avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>
-   ${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join(''):'')
- +`<h2>Escalas</h2>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:21px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)}</span>
+function verInicio(){const e=escalas();const h=new Date().getHours();
+ $('app').innerHTML=`<h3 style="font-size:22px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}! 🙏</h3>
+ <p class="sub" style="text-transform:capitalize">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>`
+ +(sbUser&&h>=5&&h<12?`<div class="card" style="border:2px solid var(--accent)"><strong>🌅 Lembrete da manhã</strong><p>${esc(msgManha())}</p></div>`:'')
+ +(!sbUser?cardConta():'')
+ +`<button class="botao-grande" onclick="ir('escalas')">📅 Escalas<small>${e.length?esc(e[0].culto)+' · '+esc(e[0].data):'Nenhuma escala ainda'}</small></button>
+ <button class="botao-grande" onclick="ir('cifras')">🎸 Cifras<small>${MUSICAS.length} músicas · cifra e letra</small></button>
+ <button class="botao-grande" onclick="ir('vocal')">🎤 Vocal<small>${MUSICAS.length} músicas · vídeo e link</small></button>
+ <button class="botao-grande" onclick="ir('avisos')">📣 Avisos<small>${avisosDB.length?esc(avisosDB[0].titulo):'Nenhum aviso'}</small></button>
+ <button class="botao-grande" onclick="ir('conta')">👤 Conta<small>${sbUser?esc(perfil?perfil.nome:''):'Entrar / criar conta'}</small></button>
+ <button class="botao-grande" onclick="ir('lider')">👑 Líder<small>Escala, música nova e aviso</small></button>
+ <div class="card"><span class="sub">Cifra, letra e tom abrem sem internet depois da primeira abertura.</span></div>`;}
+function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
+ +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
+ :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
+function verEscalas(){const e=escalas();
+ $('app').innerHTML=`<h2>📅 Escalas</h2>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:21px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)}</span>
  ${x.equipe?`<p>${esc(x.equipe).replace(/\n/g,'<br>')}</p>`:''}
  ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`).join('')
- :'<div class="card">Nenhuma escala ainda. O líder monta na aba Líder. 🙏</div>')
- +`<div class="card"><b>${MUSICAS.length} músicas</b> no repertório.<br><span class="sub">Cifra, letra e tom abrem sem internet depois da primeira abertura.</span></div>`;}
+ :'<div class="card">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</div>');}
 function verConta(){if(sbUser){$('app').innerHTML=`<h2>👤 Minha conta</h2>`+cardConta()
  +`<div class="card"><b>${esc(perfil?perfil.nome:'')}</b><br><span class="sub">${esc(sbUser.email||'')}</span><br>
- <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>`;return;}
+ <span class="sub">Função: ${esc(perfil?perfil.funcao||'-':'-')} · ${perfil&&perfil.genero==='irma'?'Irmã':'Irmão'}</span></div>
+ <div class="card"><b>📷 Minha foto</b><p class="sub">Aparece redondinha no menu ☰.</p>
+ <label class="btn btn2" style="cursor:pointer">Escolher foto<input type="file" accept="image/*" style="display:none" onchange="escolherFoto(this)"></label></div>
+ <div class="card"><b>Fundo</b><div class="row">
+ <button class="btn2" onclick="tema='escuro';aplicarTema()">🌙 Preto</button>
+ <button class="btn2" onclick="tema='claro';aplicarTema()">☀️ Branco</button></div></div>`;return;}
  $('app').innerHTML=`<h2>👤 Entrar</h2><div class="card">
  <label>E-mail</label><input id="loginEmail" type="email" autocomplete="email">
  <label>Senha</label><input id="loginSenha" type="password" autocomplete="current-password">
- <button style="width:100%" onclick="fazerLogin()">Entrar</button></div>
+ <button style="width:100%" class="btn-destaque" onclick="fazerLogin()">Entrar</button></div>
  <h2>Criar conta</h2><div class="card">
  <label>Seu nome</label><input id="cadNome" autocomplete="name">
  <label>E-mail</label><input id="cadEmail" type="email" autocomplete="email">
@@ -119,7 +187,16 @@ function verConta(){if(sbUser){$('app').innerHTML=`<h2>👤 Minha conta</h2>`+ca
  <label>Sua função no louvor</label><select id="cadFuncao">
  <option>Vocal</option><option>Violão</option><option>Guitarra</option><option>Teclado</option>
  <option>Baixo</option><option>Bateria</option><option>Regência</option><option>Som/Mídia</option><option>Outra</option></select>
- <button style="width:100%" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
+ <button style="width:100%" class="btn-destaque" onclick="fazerCadastro()">Criar conta e entrar</button></div>`;}
+function escolherFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
+ const leitor=new FileReader();leitor.onload=()=>{const im=new Image();
+ im.onload=()=>{const cv=document.createElement('canvas');const lado=Math.min(im.width,im.height);
+ cv.width=cv.height=192;cv.getContext('2d').drawImage(im,(im.width-lado)/2,(im.height-lado)/2,lado,lado,0,0,192,192);
+ fotoUsuario=cv.toDataURL('image/jpeg',0.85);
+ try{localStorage.setItem('louvor-foto',fotoUsuario);}catch(e){}
+ alert('Foto salva! 📸');render();};
+ im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
+ im.src=String(leitor.result);};leitor.readAsDataURL(arq);input.value='';}
 async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim(),
  senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value;
  if(!nome||!email){alert('Preencha nome e e-mail.');return;}
@@ -165,13 +242,12 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span>
  <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div>
  <span>${tipo==='cifras'?'🎸':'▶️'}</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
-function abrir(i){atual=i;const m=MUSICAS[i],vid=videoId(m.link);
+function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);$('voltar').style.display='block';const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
- $('app').innerHTML=`<button class="btn2" onclick="render()">← Voltar</button>
- <div class="card"><span class="num">${i+1}</span><h2 style="margin:10px 0 4px">${esc(m.nome)}</h2>
+ $('app').innerHTML=`<div class="card"><span class="num">${i+1}</span><h2 style="margin:10px 0 4px">${esc(m.nome)}</h2>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}
  ${vid?`<p><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></p>`:'<p class="sub">Vídeo: abrir no YouTube pelo botão abaixo.</p>'}
- <div class="row"><a class="btn" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
+ <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  <button class="btn2" onclick="copiar(${i})">📋 Copiar</button>
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
@@ -179,7 +255,7 @@ function abrir(i){atual=i;const m=MUSICAS[i],vid=videoId(m.link);
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
  <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>`;
  window.scrollTo(0,0);}
-function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo! Abre sem internet.');abrir(i);}
+function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo! Abre sem internet.');abrir(i,true);}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
 async function copiar(i){await navigator.clipboard.writeText(textoMusica(i));alert('Copiado!');}
 async function compartilhar(i){const t=textoMusica(i);if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);alert('Copiado!');}}
@@ -193,7 +269,7 @@ async function excluirEscala(i){if(!confirm('Excluir esta escala?'))return;const
  render();}
 function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Área do Líder</h2>
  <input id="senha" type="password" placeholder="Senha do líder">
- <button style="width:100%" onclick="entrarLider()">Entrar</button></div>`;return;}
+ <button style="width:100%" class="btn-destaque" onclick="entrarLider()">Entrar</button></div>`;return;}
  $('app').innerHTML=`<h2>👑 Líder</h2><div class="card"><h3>Nova escala</h3>
  <label>Data</label><input id="escData" type="date">
  <label>Culto</label><input id="escCulto" placeholder="Ex.: Culto de domingo 19h30">
@@ -201,17 +277,17 @@ function verLider(){if(!lider){$('app').innerHTML=`<div class="card"><h2>👑 Á
  <textarea id="escEquipe" rows="5" placeholder="Voz: &#10;Violão: &#10;Teclado: &#10;Bateria: &#10;Baixo: "></textarea>
  <label>Músicas da escala</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
  <div id="listaEsc" style="max-height:320px;overflow:auto"></div>
- <button style="width:100%;margin-top:12px" onclick="criarEscala()">Salvar escala</button></div>
+ <button style="width:100%;margin-top:12px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div>
  <div class="card"><h3>🎵 Música nova</h3>
  <label>Nome</label><input id="novaNome">
  <label>Quem canta</label><input id="novaArtista">
  <label>Tom</label><input id="novaTom" placeholder="Ex.: G">
  <label>Link do YouTube</label><input id="novaLink" placeholder="https://youtu.be/…">
- <button style="width:100%" onclick="adicionarMusica()">Adicionar e avisar o grupo</button></div>
+ <button style="width:100%" class="btn-destaque" onclick="adicionarMusica()">Adicionar e avisar o grupo</button></div>
  <div class="card"><h3>📣 Aviso pro grupo</h3>
  <label>Título</label><input id="avisoTitulo">
  <label>Texto</label><textarea id="avisoTexto" rows="3"></textarea>
- <button style="width:100%" onclick="enviarAviso()">Publicar aviso</button></div>
+ <button style="width:100%" class="btn-destaque" onclick="enviarAviso()">Publicar aviso</button></div>
  <div class="card"><button class="btn2" onclick="sairLider()">Sair da área do líder</button></div>`;
  filtrarEscala();}
 function entrarLider(){if($('senha').value===SENHA_LIDER){lider=true;sessionStorage.setItem('louvor-lider','1');render();}
@@ -247,8 +323,9 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
  if(!titulo){alert('Escreva o título do aviso.');return;}
  await gravarAviso(titulo,$('avisoTexto').value.trim());
  alert('Aviso publicado no Início!');ir('inicio');carregarBanco();}
+(function(){const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
 render();
-carregarPerfil().then(()=>{if(aba==='inicio')render();});
+carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
 carregarBanco();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script></body></html>
