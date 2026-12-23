@@ -299,9 +299,23 @@ let escalasDB=null,avisosDB=[],avisosNaoLidos=0;
 const $=id=>document.getElementById(id);
 const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const videoId=l=>{const m=(l||'').match(/(?:v=|youtu\.be\/)([\w-]{6,})/);return m?m[1]:null};
+const videoId=l=>{const m=(l||'').match(/(?:v=|youtu\.be\/|shorts\/|live\/|embed\/)([\w-]{6,})/);return m?m[1]:null};
 const cifraUrl=m=>'https://www.cifraclub.com.br/?q='+encodeURIComponent(m.nome+' '+m.artista);
 try{JSON.parse(localStorage.getItem('louvor-musicas-extras')||'[]').forEach(m=>MUSICAS.push(m));}catch(e){}
+let musicasAtualizadas={};try{musicasAtualizadas=JSON.parse(localStorage.getItem('louvor-musicas-atualizadas')||'{}');}catch(e){}
+function aplicarAtualizacaoMusica(d){if(!d||!d.nome)return -1;
+ let i=Number(d.musica);
+ if(!MUSICAS[i]||norm(MUSICAS[i].nome)!==norm(d.nomeOriginal||d.nome))
+  i=MUSICAS.findIndex(m=>norm(m.nome)===norm(d.nomeOriginal||d.nome)&&norm(m.artista||'')===norm(d.artistaOriginal||d.artista||''));
+ if(i<0)return -1;
+ if(d.artista)MUSICAS[i].artista=d.artista;
+ if(d.tom)MUSICAS[i].tom=d.tom;
+ if(d.link)MUSICAS[i].link=d.link;
+ return i;}
+function registrarAtualizacaoMusica(d){const chave=norm(d.nomeOriginal||d.nome)+'|'+norm(d.artistaOriginal||d.artista||'');
+ musicasAtualizadas[chave]=d;
+ try{localStorage.setItem('louvor-musicas-atualizadas',JSON.stringify(musicasAtualizadas));}catch(e){}}
+Object.values(musicasAtualizadas).forEach(aplicarAtualizacaoMusica);
 let tonsEditados={};try{tonsEditados=JSON.parse(localStorage.getItem('louvor-tons')||'{}');}catch(e){}
 const aplicarTons=()=>{Object.keys(tonsEditados).forEach(k=>{if(MUSICAS[k])MUSICAS[k].tom=tonsEditados[k];});};
 aplicarTons();
@@ -385,6 +399,10 @@ async function carregarBanco(){try{const rows=await sbFetch('louvor_escalas?sele
     const vista=localStorage.getItem('louvor-nova-vista')||'';
     if(vista!==m.nome+'|'+(m.artista||''))mostrarBalaoNova(idx);
    }}catch(e){}});}catch(e){}
+ try{const atualizadas=await sbFetch('louvor_avisos?titulo=eq.__musica_atualizada__&select=texto,criado_em&order=criado_em.asc&limit=100');
+  if(Array.isArray(atualizadas))atualizadas.forEach(r=>{try{const d=JSON.parse(r.texto||'{}');
+   if(aplicarAtualizacaoMusica(d)>=0)registrarAtualizacaoMusica(d);}catch(e){}});}catch(e){}
+ await carregarCifrasCompartilhadas();
  await carregarLetrasCompartilhadas(false);
  if(atual!==null)atualizarLetraNaTela();
  else if((aba==='cifras'||aba==='vocal')&&$('lista'))filtrar(aba);
@@ -983,7 +1001,7 @@ function filtrar(tipo){const q=norm($('busca').value.trim());
  <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${tipo==='vocal'?seloLetra(i):''}</div>
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
 function abrir(i,semHistorico,modo,rolarParaLetra){if(!sbUser){render();return;}const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
- const texto=localStorage.getItem('louvor-texto-'+i)||'';
+ const texto=textoCifra(i);
  $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b></div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
  <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${ehCifra?'':`<span id="seloLetraCabeca">${seloLetra(i)}</span>`}
  ${lider?`<div class="row" style="margin-top:10px"><input id="tomEdit-${i}" value="${esc(m.tom||'')}" placeholder="Tom (ex.: G, Bb, Dm)" style="flex:1"><button class="btn2" onclick="salvarTom(${i},'tomEdit-${i}')">Salvar tom</button></div>`:''}
@@ -992,9 +1010,10 @@ function abrir(i,semHistorico,modo,rolarParaLetra){if(!sbUser){render();return;}
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  ${ehCifra?'':`<button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>`}
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
- ${ehCifra?`<div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:``}
- ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra aqui…">${esc(texto)}</textarea>
- <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>`:htmlLetra(i)}${htmlNotas(i)}`;
+ ${ehCifra?`<div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda sem cifra salva.</p>'}
+ ${lider?`<div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🔎 Pegar a cifra agora pro app</a></div>
+ <textarea id="textoMusica" rows="10" placeholder="Cole a cifra aqui…">${esc(texto)}</textarea>
+ <button onclick="salvarTexto(${i})">💾 Salvar cifra para todos</button>`:''}</div>`:htmlLetra(i)}${htmlNotas(i)}`;
  if(!ehCifra&&rolarParaLetra!==false){requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const el=$('letraCard');if(el)el.scrollIntoView({block:'start',behavior:'auto'});}));}
  else window.scrollTo(0,0);}
@@ -1006,6 +1025,29 @@ const chaveLetra=i=>'louvor-letra-'+uidLetra()+'-'+i;
 const chaveRascunhoLetra=i=>'louvor-letra-recebida-'+uidLetra()+'-'+i;
 let letrasCompartilhadas={}; /* letra salva pelo lider: vale para todos */
 try{letrasCompartilhadas=JSON.parse(localStorage.getItem('louvor-letras-lider')||'{}');}catch(e){}
+let cifrasCompartilhadas={};
+try{cifrasCompartilhadas=JSON.parse(localStorage.getItem('louvor-cifras-lider')||'{}');}catch(e){}
+function textoCifra(i){const comp=cifrasCompartilhadas[i];
+ if(comp&&comp.cifra)return comp.cifra;
+ try{return localStorage.getItem('louvor-texto-'+i)||'';}catch(e){return '';}}
+async function publicarCifraBanco(i,cifra,ts){const m=MUSICAS[i];if(!m)return false;
+ const dados={musica:i,nome:m.nome,artista:m.artista||'',cifra,ts:ts||Date.now(),
+  porId:sbUser?sbUser.id:'',porNome:meuNomeChat()};
+ try{localStorage.setItem('louvor-texto-'+i,cifra);}catch(e){}
+ cifrasCompartilhadas[i]={cifra,ts:dados.ts,por:dados.porNome};
+ try{localStorage.setItem('louvor-cifras-lider',JSON.stringify(cifrasCompartilhadas));}catch(e){}
+ try{if(!sbUser)throw new Error('sem conta');
+  await sbFetch('louvor_avisos',{method:'POST',
+   body:JSON.stringify({titulo:'__cifra__',texto:JSON.stringify(dados)})});
+  return true;}catch(e){return false;}}
+async function carregarCifrasCompartilhadas(){
+ try{const rows=await sbFetch('louvor_avisos?titulo=eq.__cifra__&select=texto,criado_em&order=criado_em.asc&limit=500');
+  if(Array.isArray(rows)){rows.forEach(r=>{try{const d=JSON.parse(r.texto||'{}');const i=indiceMusicaDados(d);
+   if(i<0||typeof d.cifra!=='string')return;
+   const ts=Number(d.ts)||Date.parse(r.criado_em)||0;
+   if(!cifrasCompartilhadas[i]||ts>=(Number(cifrasCompartilhadas[i].ts)||0))
+    cifrasCompartilhadas[i]={cifra:d.cifra,ts,por:d.porNome||'Líder'};}catch(e){}});
+   try{localStorage.setItem('louvor-cifras-lider',JSON.stringify(cifrasCompartilhadas));}catch(e){}}}catch(e){}}
 const LETRAS_DOMINIO_PUBLICO={
  'Vencendo Vem Jesus':[
   {nome:'Primeira estrofe',repete:1,texto:'Já refulge a glória eterna\nDe Jesus, o Rei dos reis;\nBreve os reinos deste mundo\nSeguirão as suas leis!\nOs sinais da sua vinda\nMais se mostram cada vez.\nVencendo vem Jesus!'},
@@ -1219,7 +1261,10 @@ document.addEventListener('keydown',e=>{if(!pres)return;
  else if(e.key==='End'){e.preventDefault();irPres(pres.seq.length-1);}
  else if(e.key==='Escape')fecharPres();});
 
-function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo!');abrir(i,true);}
+async function salvarTexto(i){const cifra=$('textoMusica').value;
+ const publicado=lider?await publicarCifraBanco(i,cifra):false;
+ try{localStorage.setItem('louvor-texto-'+i,cifra);}catch(e){}
+ alert(publicado?'Cifra salva para todos ✓':'Cifra salva neste aparelho ✓');abrir(i,true,'cifras');}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
 async function copiar(i){const letra=textoLetraAtual(i).trim();
  const t=letra?textoMusica(i)+'\n\n'+letra:textoMusica(i);
@@ -1378,11 +1423,20 @@ function verLider(){if(!lider){secaoLider=null;$('app').innerHTML=`<div class="c
   <div class="row"><button type="button" class="btn2" onclick="salvarRascunhoEscala();abrirSecaoLider('escolher-musicas')">🎶 Escolher música pra escala</button></div>
   <button style="width:100%;margin-top:10px" class="btn-destaque" onclick="criarEscala()">Salvar escala</button></div></div>`;
   desenharMembrosEscala();return;}
- if(secaoLider==='nova-musica'){
+ if(secaoLider==='nova-musica'){novaMusicaAlvo=null;novaMusicaForcarNova=false;
   $('app').innerHTML=cab+`<div class="card"><h3>🎵 Adicionar nova música</h3>
-  <label>Nome da música</label><input id="novaNome" placeholder="Ex.: Oceanos">
-  <button style="width:100%" onclick="buscarVersoes()">🔎 Buscar versões</button>
-  <div id="versoes" style="margin-top:12px"></div></div></div>`;return;}
+  <label>Nome da música</label><input id="novaNome" placeholder="Ex.: Oceanos" oninput="atualizarDestinoNovaMusica()">
+  <label>Quem canta</label><input id="novaArtista" placeholder="Ex.: Hillsong em Português" oninput="atualizarDestinoNovaMusica()">
+  <label>Tom (se souber)</label><input id="novaTom" placeholder="Ex.: D">
+  <label>Link do YouTube</label><input id="novaLink" placeholder="Cole o link do YouTube da versão certa" oninput="previaNovaMusica()"><div id="previaNova"></div>
+  <div id="destinoNova"></div>
+  <div class="row"><button type="button" class="btn2" onclick="abrirPegarCifraNova()">🎸 Pegar a cifra</button>
+  <button type="button" class="btn2" onclick="abrirPegarLetraNova()">🎤 Pegar a letra</button></div>
+  <label>Cifra (cole aqui, se pegar)</label><textarea id="novaCifra" rows="6" placeholder="Cole a cifra aqui…"></textarea>
+  <label>Letra (cole aqui, se pegar)</label><textarea id="novaLetra" rows="6" placeholder="Cole a letra inteira aqui…"></textarea>
+  <button style="width:100%" onclick="buscarVersoes()">🔎 Buscar versões no YouTube</button>
+  <div id="versoes" style="margin-top:12px"></div>
+  <button id="btnConfirmarNova" style="width:100%" class="btn-destaque" onclick="confirmarNovaMusica()">✅ Salvar vídeo em Cifras e Vocal</button></div></div>`;return;}
  if(secaoLider==='escolher-musicas'){
   $('app').innerHTML=cab+`<div class="card"><h3>🎶 Escolher música pra escala</h3>
   <label>Buscar e marcar as músicas</label><input id="buscaEsc" placeholder="Buscar música…" oninput="filtrarEscala()">
@@ -1485,47 +1539,103 @@ async function criarEscala(){salvarRascunhoEscala();
  rascunhoEscala={data:'',culto:'',equipe:'',musicas:[]};secaoLider=null;
  alert(noBanco?'Escala salva no banco! Todos veem no Início.':'Escala salva neste aparelho (banco ainda não liberado).');
  ir('inicio');carregarBanco();}
-let versaoEscolhida=0;
+let versaoEscolhida=0,novaMusicaAlvo=null,novaMusicaForcarNova=false;
+function musicasMesmoNome(nome,artista){return MUSICAS.map((m,i)=>[m,i])
+ .filter(([m])=>norm(m.nome)===norm(nome)&&(!artista||norm(m.artista||'')===norm(artista)));}
+function atualizarDestinoNovaMusica(){const el=$('destinoNova');if(!el)return;
+ const nome=($('novaNome')||{}).value?.trim()||'',artista=($('novaArtista')||{}).value?.trim()||'';
+ const btn=$('btnConfirmarNova');
+ if(novaMusicaForcarNova){novaMusicaAlvo=null;
+  el.innerHTML='<p class="sub">Entrará como nova versão, com número novo em Cifras e Vocal.</p>';
+  if(btn)btn.textContent='✅ Adicionar nova versão em Cifras e Vocal';return;}
+ const exatas=nome?musicasMesmoNome(nome,artista):[];
+ if(exatas.length===1){const [m,i]=exatas[0];novaMusicaAlvo=i;
+  if(!artista&&m.artista)$('novaArtista').value=m.artista;
+  if(!$('novaTom').value.trim()&&m.tom)$('novaTom').value=m.tom;
+  el.innerHTML=`<p class="sub">⚠️ Já existe: <b>nº ${i+1} ${esc(m.nome)}</b>${m.artista?' — '+esc(m.artista):''}. Ao salvar, o vídeo, a cifra e a letra atualizam essa música em <b>Cifras</b> e <b>Vocal</b>, sem duplicar.</p>
+  <div class="row"><button type="button" class="btn2" onclick="forcarNovaVersao()">Adicionar como nova versão</button></div>`;
+  if(btn)btn.textContent='✅ Atualizar nº '+(i+1)+' em Cifras e Vocal';return;}
+ novaMusicaAlvo=null;
+ if(exatas.length>1){el.innerHTML='<p class="sub">⚠️ Tem mais de uma com esse nome. Toque na que quer atualizar:</p><div class="row">'
+  +exatas.map(([m,i])=>`<button type="button" class="btn2" onclick="selecionarAlvoNova(${i})">Atualizar nº ${i+1} — ${esc(m.artista||'sem artista')}</button>`).join('')
+  +'<button type="button" class="btn2" onclick="forcarNovaVersao()">Nova versão</button></div>';}
+ else el.innerHTML=nome?'<p class="sub">Música nova: entra com o mesmo número em Cifras e Vocal.</p>':'';
+ if(btn)btn.textContent='✅ Salvar vídeo em Cifras e Vocal';}
+function selecionarAlvoNova(i){const m=MUSICAS[i];if(!m)return;
+ novaMusicaForcarNova=false;novaMusicaAlvo=i;
+ $('novaNome').value=m.nome;$('novaArtista').value=m.artista||'';
+ if(m.tom)$('novaTom').value=m.tom;
+ atualizarDestinoNovaMusica();}
+function forcarNovaVersao(){novaMusicaForcarNova=true;novaMusicaAlvo=null;atualizarDestinoNovaMusica();}
+function dadosNovaMusica(){return{nome:($('novaNome')||{}).value?.trim()||'',
+ artista:($('novaArtista')||{}).value?.trim()||''};}
+function abrirPegarCifraNova(){const{nome,artista}=dadosNovaMusica();
+ if(!nome){alert('Escreva o nome da música primeiro.');return;}
+ window.open(cifraUrl({nome,artista}),'_blank','noopener');}
+function abrirPegarLetraNova(){const{nome,artista}=dadosNovaMusica();
+ if(!nome){alert('Escreva o nome da música primeiro.');return;}
+ window.open('https://www.google.com/search?q='+encodeURIComponent('letra '+nome+' '+artista+' vagalume'),'_blank','noopener');}
 function buscarVersoes(){const nome=$('novaNome').value.trim();
  if(!nome){alert('Escreva o nome da música.');return;}
- const ja=MUSICAS.map((m,i)=>[m,i]).filter(([m])=>norm(m.nome).includes(norm(nome)));
+ atualizarDestinoNovaMusica();
  const opcoes=[
   {rot:'▶️ Versão principal',q:nome+' louvor oficial'},
   {rot:'🎤 Com letra',q:nome+' letra louvor'},
   {rot:'🎸 Ao vivo / outra versão',q:nome+' ao vivo louvor'}];
  versaoEscolhida=0;
- $('versoes').innerHTML=(ja.length?`<p class="sub">⚠️ Já existe na lista: ${ja.map(([m,i])=>'nº '+(i+1)+' '+esc(m.nome)).join(', ')}. </p>`:'')
- 
- +opcoes.map((o,k)=>`<div class="versao${k===0?' on':''}" id="versao-${k}">
+ $('versoes').innerHTML=opcoes.map((o,k)=>`<div class="versao${k===0?' on':''}" id="versao-${k}">
   <label class="mini-check"><input type="radio" name="versao" ${k===0?'checked':''} onchange="escolherVersao(${k})"> ${o.rot}</label>
   <a class="btn btn-destaque" style="display:block;text-align:center;margin:10px 0" href="https://www.youtube.com/results?search_query=${encodeURIComponent(o.q)}" target="_blank" rel="noopener">▶️ Abrir busca no YouTube</a>
-  <p class="sub">Toque, escolha o vídeo certo, copie o link dele e cole aqui embaixo — a prévia aparece tocando.</p></div>`).join('')
- +`<label>Quem canta</label><input id="novaArtista" placeholder="Ex.: Hillsong em Português">
- <label>Tom (se souber)</label><input id="novaTom" placeholder="Ex.: D">
- <label>Link do vídeo escolhido</label><input id="novaLink" placeholder="Cole o link do YouTube da versão certa" oninput="previaNovaMusica()"><div id="previaNova"></div>
- <button style="width:100%" class="btn-destaque" onclick="confirmarNovaMusica()">✅ OK — é essa versão, adicionar</button>`;}
-function previaNovaMusica(){const el=$('previaNova');if(!el)return;const vid=videoId($('novaLink').value.trim());
- el.innerHTML=vid?`<div class="video-moldura" style="margin:10px 0"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="Prévia do vídeo"></iframe></div>`:'<p class="sub">Cole o link do vídeo para ver a prévia aqui.</p>';}
+  <p class="sub">Toque, escolha o vídeo certo, copie o link dele e cole no campo Link do YouTube aqui em cima — a prévia aparece tocando.</p></div>`).join('');}
+function previaNovaMusica(){const el=$('previaNova');if(!el)return;
+ const bruto=$('novaLink').value.trim(),vid=videoId(bruto);
+ el.innerHTML=vid?`<div class="video-moldura" style="margin:10px 0"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="Prévia do vídeo"></iframe></div>`
+  :(bruto?'<p class="sub">⚠️ Esse link não parece ser de um vídeo do YouTube. Cole o link do vídeo escolhido.</p>'
+         :'<p class="sub">Cole o link do vídeo para ver a prévia aqui.</p>');}
 function escolherVersao(k){versaoEscolhida=k;
  document.querySelectorAll('.versao').forEach((el,i)=>el.classList.toggle('on',i===k));}
 async function confirmarNovaMusica(){const nome=$('novaNome').value.trim();
  if(!nome){alert('Escreva o nome da música.');return;}
  const artista=$('novaArtista').value.trim(),tom=$('novaTom').value.trim();
- let link=$('novaLink').value.trim();
- if(!link)link='https://www.youtube.com/results?search_query='+encodeURIComponent(nome+' '+artista+' louvor');
- const m={nome,artista,tom,link,origem:'Nova'};
- MUSICAS.push(m);const idx=MUSICAS.length-1,numero=idx+1;
- const extras=JSON.parse(localStorage.getItem('louvor-musicas-extras')||'[]');extras.push(m);
- localStorage.setItem('louvor-musicas-extras',JSON.stringify(extras));
- await gravarAviso('__nova_musica__',JSON.stringify(m));
- await gravarAviso('🎵 Música nova no repertório: nº '+numero+' '+nome,
-  (artista?artista+' · ':'')+(tom?'Tom '+tom+' · ':'')+'Reserve um tempinho pra ouvir e seja edificado(a) 🙏');
- localStorage.setItem('louvor-nova-vista',nome+'|'+artista);
- mostrarBalaoNova(idx);
- if('Notification' in window&&Notification.permission==='granted'&&prefs.notificacoes){
-  try{const reg=await navigator.serviceWorker.ready;
-   reg.showNotification('🎵 Música nova adicionada — canção '+numero,{body:nome+(artista?' — '+artista:'')+'. Toque pra conferir a letra com vídeo 🙏'});}catch(e){}}
- alert('Música adicionada — canção '+numero+'\n'+nome+(artista?' — '+artista:''));
+ const vid=videoId($('novaLink').value.trim());
+ if(!vid){alert('Cole o link do vídeo do YouTube primeiro — é ele que entra em Cifras e Vocal.');$('novaLink').focus();return;}
+ const link='https://www.youtube.com/watch?v='+vid;
+ atualizarDestinoNovaMusica();
+ if(!novaMusicaForcarNova&&novaMusicaAlvo===null&&musicasMesmoNome(nome,artista).length>1){
+  alert('Escolha qual música quer atualizar, ou toque em Nova versão.');return;}
+ const cifra=$('novaCifra').value.trim(),letra=$('novaLetra').value.trim();
+ let idx,ehNova=false;
+ if(novaMusicaAlvo!==null&&MUSICAS[novaMusicaAlvo]){ /* ja existe: atualiza a secao correspondente, sem duplicar */
+  idx=novaMusicaAlvo;const antes=Object.assign({},MUSICAS[idx]);
+  MUSICAS[idx].artista=artista||antes.artista||'';
+  MUSICAS[idx].tom=tom||antes.tom||'';
+  MUSICAS[idx].link=link;
+  const dados={musica:idx,nomeOriginal:antes.nome,artistaOriginal:antes.artista||'',
+   nome:MUSICAS[idx].nome,artista:MUSICAS[idx].artista,tom:MUSICAS[idx].tom,link,ts:Date.now()};
+  registrarAtualizacaoMusica(dados);
+  await gravarAviso('__musica_atualizada__',JSON.stringify(dados));
+ }else{
+  const m={nome,artista,tom,link,origem:'Nova'};
+  MUSICAS.push(m);idx=MUSICAS.length-1;ehNova=true;
+  const extras=JSON.parse(localStorage.getItem('louvor-musicas-extras')||'[]');extras.push(m);
+  localStorage.setItem('louvor-musicas-extras',JSON.stringify(extras));
+  await gravarAviso('__nova_musica__',JSON.stringify(m));
+ }
+ const numero=idx+1,m=MUSICAS[idx];
+ if(cifra)await publicarCifraBanco(idx,cifra);
+ if(letra){const ts=Date.now();gravarRegistroLetra(idx,{letra,atualizadoEm:ts});
+  limparRascunhoLetra(idx);await publicarLetraBanco(idx,letra,ts);}
+ await gravarAviso(ehNova?'🎵 Música nova no repertório: nº '+numero+' '+m.nome
+                         :'🎵 Música atualizada: nº '+numero+' '+m.nome,
+  (m.artista?m.artista+' · ':'')+(m.tom?'Tom '+m.tom+' · ':'')+'Vídeo, cifra e letra em Cifras e Vocal. Reserve um tempinho pra ouvir e seja edificado(a) 🙏');
+ localStorage.setItem('louvor-nova-vista',m.nome+'|'+(m.artista||''));
+ if(ehNova){mostrarBalaoNova(idx);
+  if('Notification' in window&&Notification.permission==='granted'&&prefs.notificacoes){
+   try{const reg=await navigator.serviceWorker.ready;
+    reg.showNotification('🎵 Música nova adicionada — canção '+numero,{body:m.nome+(m.artista?' — '+m.artista:'')+'. Toque pra conferir a letra com vídeo 🙏'});}catch(e){}}}
+ alert((ehNova?'Música adicionada':'Música atualizada')+' — nº '+numero+'\n'+m.nome+(m.artista?' — '+m.artista:'')
+  +'\nVídeo em Cifras e Vocal'+(cifra?' · cifra salva':'')+(letra?' · letra salva':' · letra: pegue em Vocal'));
+ secaoLider=null;aba='vocal';abrir(idx,false,'vocal');
  carregarBanco();}
 function mostrarBalaoNova(idx){const m=MUSICAS[idx];if(!m)return;
  $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();abrir(${idx},false,'vocal')">🎵 Nova música adicionada — conferir<small>Canção ${idx+1} · ${esc(m.nome)}${m.artista?' — '+esc(m.artista):''} · toque pra abrir a letra com vídeo</small></div>`;
