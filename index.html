@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Louvor PIB no Caiçara</title><link rel="manifest" href="manifest.json">
+<title>Louvor PIB no Caiçara</title><link rel="icon" href="logo-pib.png"><link rel="apple-touch-icon" href="logo-pib.png"><link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#241055">
 <style>
 :root{--bg:#0d0a1f;--bg2:#171233;--card:rgba(255,255,255,.055);--card-solid:#1c1740;--card2:rgba(255,255,255,.09);--text:#f6f3ff;--muted:#b3a9d9;--gold:#f2c14e;--gold2:#ffdf8e;--roxo:#7c4dff;--roxo2:#b388ff;--border:rgba(255,255,255,.12);--sombra:0 14px 34px rgba(0,0,0,.42);--grad:linear-gradient(135deg,#7c4dff 0%,#5e35b1 55%,#311b92 100%);--grad-ouro:linear-gradient(135deg,#ffdf8e,#f2c14e 55%,#d99a1f)}
@@ -145,10 +145,26 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .chat-enviar input{flex:1;margin:0}
 .membro-lista{max-height:50vh;overflow:auto;text-align:left}
 .membro-item{display:flex;width:100%;align-items:center;gap:10px;margin:0 0 8px;text-align:left}
+
+.logo-pib{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold);box-shadow:0 8px 20px rgba(0,0,0,.35);background:#fff}
+.logo-wrap{position:relative;flex:none}.logo-enfeite{position:absolute;right:-8px;top:-10px;font-size:20px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.hero-logo{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--gold2);box-shadow:0 16px 36px rgba(0,0,0,.45);background:#fff}
+.hero .estacao{display:inline-block;margin-top:10px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);font-weight:800;font-size:14px}
+body[data-estacao="natal"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(255,223,142,.6),transparent 60%),linear-gradient(135deg,#14532d,#7f1d1d 60%,#450a0a)}
+body[data-estacao="anonovo"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(255,223,142,.75),transparent 60%),linear-gradient(135deg,#111827,#713f12 65%,#111827)}
+body[data-estacao="pascoa"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(255,255,255,.65),transparent 60%),linear-gradient(135deg,#7c4dff,#b388ff 60%,#f2c14e)}
+body[data-estacao="maes"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(255,255,255,.55),transparent 60%),linear-gradient(135deg,#be185d,#f472b6 65%,#831843)}
+body[data-estacao="pais"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(191,219,254,.6),transparent 60%),linear-gradient(135deg,#1e3a8a,#2563eb 65%,#172554)}
+body[data-estacao="junina"] .hero{background:radial-gradient(420px 220px at 90% -20%,rgba(255,223,142,.65),transparent 60%),linear-gradient(135deg,#b45309,#dc2626 60%,#166534)}
+.menu-item.tut-zoom{transform:scale(1.07);outline:3px solid var(--gold);box-shadow:0 0 0 6px rgba(242,193,78,.35),0 18px 40px rgba(0,0,0,.55);position:relative;z-index:5;opacity:1!important;transition:transform .35s}
+.menu-lateral.tut-ativo .menu-item:not(.tut-zoom){opacity:.4}
+#tutDica{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:500;width:min(94vw,520px);background:var(--card-solid);border:2px solid var(--gold);border-radius:24px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);animation:sobe .35s both;text-align:center}
+#tutDica h3{margin:4px 0 6px;font-size:23px}#tutDica p{margin:0 0 12px}
+.bemvindo-logo{width:150px;height:150px;border-radius:50%;object-fit:cover;border:4px solid var(--gold);background:#fff;box-shadow:0 20px 44px rgba(0,0,0,.5)}
 </style></head><body>
 <div class="wrap">
 <header class="top">
-<button class="btn2 botao-menu" onclick="abrirMenu()">☰</button>
+<button class="btn2 botao-menu" data-tut="menu" onclick="abrirMenu()">☰</button><span class="logo-wrap"><img class="logo-pib" src="logo-pib.png" alt="PIB no Caiçara"><span class="logo-enfeite" id="logoEnfeite"></span></span>
 <div><strong>Louvor PIB no Caiçara</strong><br><small>Ministério de Louvor</small></div>
 </header>
 <div id="menu"></div><div id="balao"></div><div id="chatFab"></div><div id="chatJanela"></div>
@@ -258,12 +274,12 @@ function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';lo
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
 function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
- <div style="text-align:center;margin-bottom:12px">
+ <div style="text-align:center;margin-bottom:12px"><img class="logo-pib" style="width:64px;height:64px;margin-bottom:8px" src="logo-pib.png" alt="PIB no Caiçara"><br>
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
- ${itens.map((i,x)=>`<button class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
- <button class="menu-item" onclick="fecharMenu();abrirChat()">💬 Chat</button>
+ ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="fecharMenu();ir('${i[0]}')">${i[1]}</button>`).join('')}
+ <button data-tut="chat" class="menu-item" onclick="fecharMenu();abrirChat()">💬 Chat</button>
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
@@ -278,6 +294,7 @@ window.addEventListener('popstate',()=>{
  if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
  if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
  if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
+ if(document.getElementById('tutDica')){fecharTutorial();armarVoltarCelular();return;}
  if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
  if(aba!=='inicio'||atual!==null){voltarTela();armarVoltarCelular();return;}
  /* já está na Home: deixa o voltar sair do app de verdade */
@@ -302,7 +319,7 @@ function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="b
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
 function verInicio(){const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
  const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
- $('app').innerHTML=`<div class="hero"><div class="kicker">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p></div>`
+ $('app').innerHTML=`<div class="hero"><img class="hero-logo" src="logo-pib.png" alt="PIB no Caiçara"><div class="kicker" style="margin-top:10px">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>${estacaoAtual().rotulo?`<span class="estacao">${estacaoAtual().enfeite} ${estacaoAtual().rotulo}</span>`:''}</div>`
  +(e.length?`<p class="secao">📅 Escala do culto</p><p class="sub" style="margin:0 4px 10px">✓ azul = já visualizou · sem cor = ainda não viu · toque no pontinho vermelho pra ver a observação.</p>`+cardEscala(e[0],0,true)
    +(e.length>1?`<p class="secao">📅 Outras escalas</p>`+e.slice(1).map((x,i)=>cardEscala(x,i+1,false)).join(''):'')
   :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda. O líder monta na área do Líder e ela aparece aqui, na tela inicial. 🙏</span></div>`)
@@ -410,20 +427,55 @@ async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativa
  fecharOverlay();mostrarTutorial();}
 let tutPasso=0;
 const TUTORIAL=[
- ['🎶','Bem-vindo ao Louvor!','Aqui fica tudo do ministério: a escala na tela inicial, cifras, letras e avisos, num lugar só.'],
- ['📅','Escala na tela inicial','A escala pronta aparece logo na tela inicial, com equipe e músicas. ✓ azul ao lado do nome = a pessoa já visualizou. Pontinho vermelho piscando = tem observação, toque pra ver.'],
- ['🎸','Cifras e Vocal','Mesma numeração nas duas: o número da cifra é o número da letra. Busque por número, nome ou trecho.'],
- ['🎤','Letra do seu jeito','Cole a letra inteira num campo só. Cada bloco separado por uma linha em branco vira um slide na apresentação, igual ao Holyrics.'],
- ['📝','Anotações e tom','Anote na música o que quiser (ex.: canto essa em C) e veja o tom ao lado de cada música.'],
- ['⚙️','Conta e configurações','Na Conta ficam seus dados do cadastro e sua foto. Na engrenagem ⚙️ do menu você muda tema, cores, fonte e notificações. Você fica logado; só sai pelo botão Sair nas configurações.']];
-function mostrarTutorial(){tutPasso=0;desenharTutorial();}
-function desenharTutorial(){const t=TUTORIAL[tutPasso],ultimo=tutPasso===TUTORIAL.length-1;
- mostrarOverlay(`<div class="icone">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p>
- <div class="tut-pontos">${TUTORIAL.map((_,i)=>`<i class="${i===tutPasso?'on':''}"></i>`).join('')}</div>
- <div class="row" style="justify-content:center">
- ${tutPasso>0?'<button class="btn2" onclick="tutPasso--;desenharTutorial()">⬅ Voltar</button>':''}
- <button class="btn-destaque" onclick="${ultimo?'fecharOverlay();ir(\'inicio\')':'tutPasso++;desenharTutorial()'}">${ultimo?'Começar 🙏':'Próximo ➜'}</button>
- ${ultimo?'':'<button class="btn2" onclick="fecharOverlay();ir(\'inicio\')">Pular</button>'}</div>`);}
+ ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou.'],
+ ['cifras','🎸 Cifras','Todas as músicas numeradas com tom, para os instrumentistas. Busque por número, nome ou trecho.'],
+ ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
+ ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode abrir a música que quer cantar, colar a letra inteira, tocar em Salvar letra e depois em Apresentar slides. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
+ ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
+ ['chat','💬 Chat','Converse com todos ou direto com um integrante. Use @ para marcar alguém.'],
+ ['conta','👤 Conta','Seus dados do cadastro e sua foto. Você fica logado.'],
+ ['config','⚙️ Configurações','Tema, cores, fonte, notificações e sair do app ficam aqui.'],
+ ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
+function estacaoAtual(){const h=new Date(),m=h.getMonth()+1,d=h.getDate(),ano=h.getFullYear();
+ const domingo=(mes,n)=>{const x=new Date(ano,mes-1,1);return 1+((7-x.getDay())%7)+(n-1)*7;};
+ const a=ano%19,b=Math.floor(ano/100),c=ano%100,dd=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),hh=(19*a+b-dd-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-hh-k)%7,mm=Math.floor((a+11*hh+22*l)/451),mesP=Math.floor((hh+l-7*mm+114)/31),diaP=((hh+l-7*mm+114)%31)+1;
+ const pascoa=new Date(ano,mesP-1,diaP),dif=Math.round((new Date(ano,m-1,d)-pascoa)/864e5);
+ if(m===12&&d<=25)return{id:'natal',enfeite:'🎄',rotulo:'Feliz Natal!'};
+ if((m===12&&d>=26)||(m===1&&d<=6))return{id:'anonovo',enfeite:'✨',rotulo:'Feliz Ano Novo!'};
+ if(dif>=-7&&dif<=1)return{id:'pascoa',enfeite:'✝️',rotulo:'Feliz Páscoa!'};
+ if(m===5&&Math.abs(d-domingo(5,2))<=6)return{id:'maes',enfeite:'🌷',rotulo:'Dia das Mães'};
+ if(m===8&&Math.abs(d-domingo(8,2))<=6)return{id:'pais',enfeite:'💙',rotulo:'Dia dos Pais'};
+ if(m===6)return{id:'junina',enfeite:'🔥',rotulo:'Festa Junina'};
+ return{id:'',enfeite:'',rotulo:''};}
+function aplicarEstacao(){const e=estacaoAtual();document.body.dataset.estacao=e.id;
+ const el=document.getElementById('logoEnfeite');if(el)el.textContent=e.enfeite;}
+function fecharTutorial(){const d=document.getElementById('tutDica');if(d)d.remove();
+ fecharOverlay();fecharMenu();try{localStorage.setItem('louvor-tutorial-visto','1');}catch(e){}irInicio();}
+function mostrarTutorial(){tutPasso=0;fecharMenu();desenharTutorial();}
+function desenharTutorial(){
+ if(tutPasso===0){const e=estacaoAtual();
+  mostrarOverlay(`<span class="logo-wrap"><img class="bemvindo-logo" src="logo-pib.png" alt="PIB no Caiçara"><span class="logo-enfeite" style="font-size:34px">${e.enfeite}</span></span>
+  <h3 style="font-size:38px;margin:14px 0 6px">Seja bem-vindo!</h3>
+  <p>Ministério de Louvor<br><b>PIB no Caiçara</b>${e.rotulo?`<br>${e.enfeite} ${e.rotulo}`:''}</p>
+  <p class="sub">Vou te mostrar os botões principais, um por um. Toque em Próximo para avançar.</p>
+  <div class="row" style="justify-content:center"><button class="btn-destaque" onclick="tutPasso=1;desenharTutorial()">Próximo ➜</button>
+  <button class="btn2" onclick="fecharTutorial()">Fechar</button></div>`);return;}
+ fecharOverlay();abrirMenu();
+ const t=TUTORIAL[tutPasso-1],ultimo=tutPasso===TUTORIAL.length;
+ setTimeout(()=>{const lateral=document.querySelector('.menu-lateral');
+  if(lateral)lateral.classList.add('tut-ativo');
+  document.querySelectorAll('.menu-item').forEach(el=>el.classList.toggle('tut-zoom',el.dataset.tut===t[0]));
+  const alvo=document.querySelector(`[data-tut="${t[0]}"]`);
+  if(alvo)alvo.scrollIntoView({block:'center',behavior:'smooth'});
+  let dica=document.getElementById('tutDica');if(dica)dica.remove();
+  dica=document.createElement('div');dica.id='tutDica';
+  dica.innerHTML=`<small class="sub">${tutPasso} de ${TUTORIAL.length}</small><h3>${t[1]}</h3><p>${t[2]}</p>
+   <div class="tut-pontos">${TUTORIAL.map((_,i)=>`<i class="${i===tutPasso-1?'on':''}"></i>`).join('')}</div>
+   <div class="row" style="justify-content:center">
+   ${tutPasso>1?'<button class="btn2" onclick="tutPasso--;desenharTutorial()">⬅ Voltar</button>':''}
+   <button class="btn-destaque" onclick="${ultimo?'fecharTutorial()':'tutPasso++;desenharTutorial()'}">${ultimo?'Começar 🙏':'Próximo ➜'}</button>
+   ${ultimo?'':'<button class="btn2" onclick="fecharTutorial()">Fechar</button>'}</div>`;
+  document.body.appendChild(dica);},60);}
 async function fazerCadastro(){const nome=$('cadNome').value.trim(),email=$('cadEmail').value.trim(),
  senha=$('cadSenha').value,genero=$('cadGenero').value,funcao=$('cadFuncao').value;
  if(!nome||!email){alert('Preencha nome e e-mail.');return;}
@@ -846,7 +898,8 @@ async function verificarInbox(){if(!sbUser)return;
 (function(){const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
 try{history.replaceState({louvor:'home'},'');}catch(e){}
 armarVoltarCelular();
-render();
+aplicarEstacao();render();
+try{if(!localStorage.getItem('louvor-tutorial-visto'))setTimeout(mostrarTutorial,700);}catch(e){}
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
 carregarBanco();verificarInbox();setInterval(verificarInbox,30000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
