@@ -68,6 +68,26 @@ body.tema-claro .menu-item{background:#fff}
 .foto-anel.pendente{background:linear-gradient(45deg,#ffdf8e,#f2c14e,#d62976,#7c4dff)}
 .foto-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid #241657}
 .foto-iniciais{display:flex;width:100%;height:100%;border-radius:50%;background:var(--grad);color:#fff;align-items:center;justify-content:center;font-size:32px;font-weight:900;border:3px solid #241657}
+
+.stories{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.stories::-webkit-scrollbar{display:none}
+.story-item{flex:0 0 auto;width:72px;text-align:center;background:none;border:none;box-shadow:none;padding:0;cursor:pointer;color:var(--text)}
+.story-anel{position:relative;display:block;width:66px;height:66px;margin:0 auto 5px;border-radius:50%;padding:3px;background:linear-gradient(45deg,#8a94a6,#c3cad9)}
+.story-anel.ativo{background:linear-gradient(45deg,#ffdf8e,#f2c14e,#d62976,#7c4dff)}
+.story-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid var(--bg2)}
+.story-ini{display:flex;width:100%;height:100%;border-radius:50%;background:var(--grad);color:#fff;align-items:center;justify-content:center;font-size:21px;font-weight:900;border:3px solid var(--bg2)}
+.story-mais{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:#1da1f2;color:#fff;font-size:17px;font-weight:900;line-height:21px;border:2.5px solid var(--bg2)}
+.story-nome{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#storyViewer{position:fixed;inset:0;z-index:400;background:#000;display:flex;justify-content:center}
+.story-palco{position:relative;width:100%;max-width:520px;height:100dvh;background:#111;overflow:hidden}
+.story-palco>img{width:100%;height:100%;object-fit:cover;display:block}
+.story-topo{position:absolute;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 14px 26px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);color:#fff}
+.story-barra{height:3.5px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden;margin-bottom:12px}
+.story-barra i{display:block;height:100%;width:0;background:#fff;border-radius:99px;animation:storyTempo 7s linear forwards}
+@keyframes storyTempo{from{width:0}to{width:100%}}
+.story-cabeca{display:flex;align-items:center;gap:10px}
+.story-cabeca img,.story-cabeca .story-ini{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;font-size:14px;flex:none}
+.story-fechar{margin-left:auto;background:none;border:none;box-shadow:none;color:#fff;font-size:26px;padding:4px 8px;cursor:pointer}
+.story-lado{position:absolute;top:0;bottom:0;width:38%;background:none;border:none;box-shadow:none;padding:0;cursor:pointer}
 .botao-grande{width:100%;text-align:left;justify-content:flex-start;padding:20px 18px;font-size:20px;margin-bottom:12px;border-radius:20px;background:var(--card);color:var(--text);border:1px solid var(--border);box-shadow:var(--sombra)}
 .botao-grande small{display:block;color:var(--muted);font-size:14.5px;font-weight:500;margin-top:3px}
 .detalhe-cabeca{text-align:left}
@@ -301,6 +321,7 @@ function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
    Uma entrada sentinela no histórico faz o voltar virar popstate em vez de sair do app. */
 function armarVoltarCelular(){try{history.pushState({louvor:'app'},'');}catch(e){}}
 window.addEventListener('popstate',()=>{
+ if($('storyViewer')){fecharStory();armarVoltarCelular();return;}
  if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
  if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
  if(typeof chatAberto!=='undefined'&&chatAberto&&!chatMinimizado){minimizarChat();armarVoltarCelular();return;}
@@ -326,9 +347,107 @@ function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="b
  ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
  ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
-function verInicio(){const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
+
+/* Stories: foto do momento, 24h, tela cheia em retrato por 7 segundos.
+   Gravado em louvor_avisos (titulo __story__, texto JSON com foto reduzida). */
+let storiesCache=[],storiesCarregando=false,storiesUltimaBusca=0,storyTimer=null,storyLista=[],storyIdx=0;
+const STORY_LIMITE=360000; /* caracteres do base64 (~270KB) */
+const storyVivo=st=>st&&st.img&&String(st.img).startsWith('data:image/')&&(Date.now()-(st.ts||0))<864e5;
+function storiesValidos(lista){const porId={};
+ (lista||[]).forEach(st=>{if(!storyVivo(st))return;const id=st.id||st.nome;
+  if(!porId[id]||st.ts>porId[id].ts)porId[id]=st;});
+ return Object.values(porId).sort((a,b)=>b.ts-a.ts);}
+const storyDe=id=>storiesCache.find(st=>st.id===id)||null;
+function storiesVistos(){try{return JSON.parse(localStorage.getItem('louvor-stories-vistos')||'{}');}catch(e){return {};}}
+function iniciaisNome(nome){const n=(nome||'').trim();if(!n)return '👤';
+ return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
+function tempoStory(ts){const min=Math.max(1,Math.round((Date.now()-ts)/6e4));
+ return min<60?min+' min':Math.round(min/60)+' h';}
+function htmlStories(){const vistos=storiesVistos();const meuIdStory=sbUser?sbUser.id:'';
+ const meuStory=meuIdStory?storyDe(meuIdStory):null;
+ const membros=(membrosCache||[]).filter(m=>m.id!==meuIdStory)
+  .sort((a,b)=>((storyDe(b.id)?1:0)-(storyDe(a.id)?1:0))||String(a.nome||'').localeCompare(String(b.nome||'')));
+ let h='<div class="stories" id="storiesHome">';
+ h+=`<button class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel${meuStory?' ativo':''}">`
+  +(fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="story-ini">${esc(iniciais())}</span>`)
+  +`<span class="story-mais">+</span></span><span class="story-nome">Seu story</span></button>`;
+ h+=membros.map(m=>{const st=storyDe(m.id);const visto=st&&vistos[m.id]>=st.ts;
+  return `<button class="story-item" ${st?`onclick="abrirStory('${esc(m.id)}')"`:'disabled style="opacity:.75"'}>
+   <span class="story-anel${st&&!visto?' ativo':''}">${st?`<img src="${st.img}" alt="">`:`<span class="story-ini">${esc(iniciaisNome(m.apelido||m.nome))}</span>`}</span>
+   <span class="story-nome">${esc(nomeExibicao(m))}</span></button>`;}).join('');
+ /* quem postou mas ainda não está na lista de membros também aparece */
+ storiesCache.filter(st=>st.id!==meuIdStory&&!membros.some(m=>m.id===st.id)).forEach(st=>{
+  const visto=vistos[st.id]>=st.ts;
+  h+=`<button class="story-item" onclick="abrirStory('${esc(st.id)}')">
+   <span class="story-anel${visto?'':' ativo'}"><img src="${st.img}" alt=""></span>
+   <span class="story-nome">${esc((st.apelido||st.nome||'').split(' ')[0])}</span></button>`;});
+ h+='</div><input type="file" id="storyFoto" accept="image/*" style="display:none" onchange="postarStory(this)">';
+ return h;}
+function atualizarStoriesHome(){const el=$('storiesHome');
+ if(el&&el.parentNode){const tmp=document.createElement('div');tmp.innerHTML=htmlStories();
+  el.replaceWith(tmp.firstChild);const inp=$('storyFoto');
+  if(inp)inp.replaceWith(tmp.querySelector('#storyFoto'));}}
+async function carregarStoriesHome(forcar){
+ if(storiesCarregando)return;
+ if(!forcar&&Date.now()-storiesUltimaBusca<15000)return;
+ storiesCarregando=true;storiesUltimaBusca=Date.now();
+ try{const rows=await sbFetch('louvor_avisos?titulo=eq.__story__&select=texto,criado_em&order=criado_em.desc&limit=60');
+  const lista=(Array.isArray(rows)?rows:[]).map(r=>{try{const d=JSON.parse(r.texto||'{}');
+   if(!d.ts&&r.criado_em)d.ts=Date.parse(r.criado_em);return d;}catch(e){return null;}});
+  storiesCache=storiesValidos(lista);}catch(e){}
+ if(!membrosCache){try{await carregarMembros();}catch(e){}}
+ storiesCarregando=false;atualizarStoriesHome();}
+function tocarMinhaBolinha(){
+ if(!sbUser||!perfil){alert('Faça seu cadastro pra postar story. 🙏');ir('conta');return;}
+ const inp=$('storyFoto');if(inp)inp.click();}
+function postarStory(input){const arq=input.files&&input.files[0];input.value='';if(!arq)return;
+ if(!arq.type||!arq.type.startsWith('image/')){alert('Story é só foto. 📷');return;}
+ const leitor=new FileReader();
+ leitor.onload=()=>{const im=new Image();
+  im.onload=async()=>{const escala=Math.min(1,720/im.width,1080/im.height);
+   const cv=document.createElement('canvas');
+   cv.width=Math.max(1,Math.round(im.width*escala));cv.height=Math.max(1,Math.round(im.height*escala));
+   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+   let img='';
+   for(const q of [0.72,0.6,0.48,0.36,0.28]){img=cv.toDataURL('image/jpeg',q);
+    if(img.length<=STORY_LIMITE)break;}
+   if(img.length>STORY_LIMITE){alert('Essa foto ficou grande demais pro story. Tente outra foto. 📷');return;}
+   const st={id:sbUser.id,nome:perfil.nome||'',apelido:perfil.apelido||'',img,ts:Date.now()};
+   try{await sbFetch('louvor_avisos',{method:'POST',
+     body:JSON.stringify({titulo:'__story__',texto:JSON.stringify(st)})});}
+   catch(e){alert('Não consegui postar o story agora. Confira a internet e tente de novo.');return;}
+   storiesCache=storiesValidos([st].concat(storiesCache));
+   atualizarStoriesHome();abrirStory(st.id);};
+  im.onerror=()=>alert('Não consegui abrir essa foto. Tente outra.');
+  im.src=String(leitor.result);};
+ leitor.readAsDataURL(arq);}
+function abrirStory(id){storyLista=storiesCache.filter(storyVivo);
+ storyIdx=Math.max(0,storyLista.findIndex(st=>st.id===id));
+ if(!storyLista.length)return;desenharStory();}
+function desenharStory(){fecharStory(true);const st=storyLista[storyIdx];if(!st)return;
+ const vistos=storiesVistos();vistos[st.id]=st.ts;
+ try{localStorage.setItem('louvor-stories-vistos',JSON.stringify(vistos));}catch(e){}
+ const d=document.createElement('div');d.id='storyViewer';
+ d.innerHTML=`<div class="story-palco"><img src="${st.img}" alt="">
+  <div class="story-topo"><div class="story-barra"><i></i></div>
+  <div class="story-cabeca"><img src="${st.img}" alt="">
+  <b>${esc((st.apelido||st.nome||'').split(' ')[0])}</b>
+  <span style="opacity:.8;font-size:14px">${tempoStory(st.ts)}</span>
+  <button class="story-fechar" onclick="fecharStory()" aria-label="Fechar">✕</button></div></div>
+  <button class="story-lado" style="left:0" onclick="storyAnterior()" aria-label="Anterior"></button>
+  <button class="story-lado" style="right:0" onclick="storyProximo()" aria-label="Próximo"></button></div>`;
+ document.body.appendChild(d);
+ storyTimer=setTimeout(storyProximo,7000);}
+function storyProximo(){if(storyIdx<storyLista.length-1){storyIdx++;desenharStory();}
+ else fecharStory();}
+function storyAnterior(){if(storyIdx>0){storyIdx--;desenharStory();}}
+function fecharStory(semAtualizar){if(storyTimer){clearTimeout(storyTimer);storyTimer=null;}
+ const v=$('storyViewer');if(v)v.remove();
+ if(!semAtualizar)atualizarStoriesHome();}
+function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
  const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
  $('app').innerHTML=`<div class="hero"><img class="hero-logo" src="logo-pib.png" alt="PIB no Caiçara"><div class="kicker" style="margin-top:10px">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>${estacaoAtual().rotulo?`<span class="estacao">${estacaoAtual().enfeite} ${estacaoAtual().rotulo}</span>`:''}</div>`
+ +htmlStories()
  +(e.length?`<p class="secao">📅 Escala do culto</p><p class="sub" style="margin:0 4px 10px">✓ azul = já visualizou · sem cor = ainda não viu · toque no pontinho vermelho pra ver a observação.</p>`+cardEscala(e[0],0,true)
    +(e.length>1?`<p class="secao">📅 Outras escalas</p>`+e.slice(1).map((x,i)=>cardEscala(x,i+1,false)).join(''):'')
   :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda.</span></div>`)
