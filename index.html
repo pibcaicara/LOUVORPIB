@@ -165,7 +165,7 @@ function aplicarPrefs(){const r=document.documentElement.style;
  r.setProperty('--roxo',c);
  document.body.style.fontFamily=FONTES[prefs.fonte]||FONTES.padrao;
  if(prefs.corLetra)r.setProperty('--text',prefs.corLetra);else r.removeProperty('--text');}
-if(!['inicio','escalas','cifras','vocal','avisos','conta','lider'].includes(aba))aba='inicio';
+if(!['inicio','escalas','cifras','vocal','avisos','conta','lider'].includes(aba)||aba==='escalas')aba='inicio';
 let sbToken=localStorage.getItem('louvor-token')||null;
 let sbUser=null,perfil=null;
 try{sbUser=JSON.parse(localStorage.getItem('louvor-user')||'null');perfil=JSON.parse(localStorage.getItem('louvor-perfil')||'null');}catch(e){}
@@ -243,7 +243,7 @@ function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
  return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
 function aplicarTema(){document.body.className=tema==='claro'?'tema-claro':'';localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
-function abrirMenu(){const itens=[['inicio','🏠 Início'],['escalas','📅 Escalas'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['lider','👑 Líder']];
+function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['conta','👤 Conta'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
  <div style="text-align:center;margin-bottom:12px">
  <button style="background:none;border:none;cursor:pointer;padding:0" onclick="fecharMenu();ir('conta')">${fotoHtml()}</button>
@@ -257,6 +257,19 @@ function abrirMenu(){const itens=[['inicio','🏠 Início'],['escalas','📅 Esc
 function fecharMenu(){$('menu').innerHTML='';}
 function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
  localStorage.setItem('louvor-tela',aba);localStorage.removeItem('louvor-musica');render();window.scrollTo(0,0);}
+function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
+ localStorage.setItem('louvor-tela','inicio');localStorage.removeItem('louvor-musica');
+ render();window.scrollTo(0,0);}
+/* Botão voltar do celular: de qualquer tela interna cai na Home/tela de início.
+   Uma entrada sentinela no histórico faz o voltar virar popstate em vez de sair do app. */
+function armarVoltarCelular(){try{history.pushState({louvor:'app'},'');}catch(e){}}
+window.addEventListener('popstate',()=>{
+ if($('menu').innerHTML){fecharMenu();armarVoltarCelular();return;}
+ if(typeof pres!=='undefined'&&pres){fecharPres();armarVoltarCelular();return;}
+ if($('overlayApp')){fecharOverlay();armarVoltarCelular();return;}
+ if(aba!=='inicio'||atual!==null){irInicio();armarVoltarCelular();return;}
+ /* já está na Home: deixa o voltar sair do app de verdade */
+ try{history.back();}catch(e){}});
 function voltarTela(){const ant=historico.pop();
  if(ant){aba=ant.aba;atual=ant.atual;}
  else if(atual!==null){atual=null;}
@@ -275,11 +288,16 @@ function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><
  <span class="sub">${esc(perfil?perfil.funcao||'':'')}${perfil&&perfil.genero?' · '+(perfil.genero==='irma'?'Irmã':'Irmão'):''}</span>
  ${h>=5&&h<12?`<p>${esc(msgManha())}</p>`:''}
  ${prefs.notificacoes?`<div class="row"><button class="btn-destaque" onclick="ativarNotificacoes()">🔔 Notificações ativadas</button></div>`:''}</div>`;}
-function verInicio(){const e=escalas();const dia=Math.floor(Date.now()/864e5);
+function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="border:2px solid var(--gold);box-shadow:0 18px 40px rgba(242,193,78,.28)"':''}><b style="font-size:22px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
+ ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
+ ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div></div>`}).join('')}
+ <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
+function verInicio(){const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Math.floor(Date.now()/864e5);
  const destaque=[0,1,2,3,4].map(k=>(dia*7+k*23)%MUSICAS.length);
  $('app').innerHTML=`<div class="hero"><div class="kicker">PIB no Caiçara</div><h1>Ministério<br>de Louvor 🎶</h1><p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p></div>`
- +(e.length?`<p class="secao">📅 Próxima escala</p><div class="card" onclick="ir('escalas')" style="cursor:pointer"><b style="font-size:22px">${esc(e[0].culto)}</b><br><span class="sub">📅 ${esc(e[0].data)} · ${(e[0].musicas||[]).length} músicas</span>${(e[0].musicas||[]).slice(0,3).map(n=>MUSICAS[n]?`<div class="sub" style="margin-top:5px">🎵 ${n+1}. ${esc(MUSICAS[n].nome)}${MUSICAS[n].tom?' · Tom '+esc(MUSICAS[n].tom):''}</div>`:'').join('')}</div>`
-  :`<p class="secao">📅 Próxima escala</p><div class="card"><span class="sub">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</span></div>`)
+ +(e.length?`<p class="secao">📅 Escala do culto</p><p class="sub" style="margin:0 4px 10px">✓ azul = já visualizou · sem cor = ainda não viu · toque no pontinho vermelho pra ver a observação.</p>`+cardEscala(e[0],0,true)
+   +(e.length>1?`<p class="secao">📅 Outras escalas</p>`+e.slice(1).map((x,i)=>cardEscala(x,i+1,false)).join(''):'')
+  :`<p class="secao">📅 Escala do culto</p><div class="card"><span class="sub">Nenhuma escala ainda. O líder monta na área do Líder e ela aparece aqui, na tela inicial. 🙏</span></div>`)
  +(avisosDB.length?`<p class="secao">📣 Aviso recente</p><div class="card" onclick="ir('avisos')" style="cursor:pointer"><b>${esc(avisosDB[0].titulo)}</b>${avisosDB[0].texto?`<br><span class="sub">${esc(avisosDB[0].texto)}</span>`:''}</div>`:'')
  +(!sbUser?cardConta():'')
  +`<p class="secao">⭐ Músicas em destaque</p>`
@@ -306,10 +324,7 @@ async function marcarVisto(x){if(!perfil||!perfil.nome)return;const chave=chaveE
  try{localStorage.setItem('louvor-vistos',JSON.stringify(vistosPorEscala));}catch(e){}
  gravarAviso('__visto_escala__',JSON.stringify({escala:chave,nome:perfil.nome,uid:sbUser?sbUser.id:''}));}
 function verEscalas(){const e=escalas();e.forEach(x=>marcarVisto(x));
- $('app').innerHTML=`<h2>📅 Escalas</h2><p class="sub">✓ azul = já visualizou a escala · sem cor = ainda não viu · <span class="ponto-obs"></span> toque no pontinho pra ver a observação.</p>`+(e.length?e.map((x,i)=>`<div class="card"><b style="font-size:21px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)}</span>
- ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
- ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''}</div></div>`}).join('')}
- <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`).join('')
+ $('app').innerHTML=`<h2>📅 Escalas</h2><p class="sub">✓ azul = já visualizou a escala · sem cor = ainda não viu · <span class="ponto-obs"></span> toque no pontinho pra ver a observação.</p>`+(e.length?e.map((x,i)=>cardEscala(x,i,i===0)).join('')
  :'<div class="card">Nenhuma escala ainda. O líder monta na área do Líder. 🙏</div>');}
 function verConta(){if(sbUser){const cores=['#7c4dff','#1da1f2','#00a884','#e91e63','#ff7a00','#d99a1f','#311b92','#c62828'];
  const coresLetra=['','#ffffff','#ffdf8e','#b388ff','#8be9fd','#a7f3d0','#221447'];
@@ -380,8 +395,8 @@ async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativa
  fecharOverlay();mostrarTutorial();}
 let tutPasso=0;
 const TUTORIAL=[
- ['🎶','Bem-vindo ao Louvor!','Aqui fica tudo do ministério: escalas, cifras, letras e avisos, num lugar só.'],
- ['📅','Escalas','Veja a escala do culto com equipe e músicas. ✓ azul ao lado do nome = a pessoa já visualizou. Pontinho vermelho piscando = tem observação, toque pra ver.'],
+ ['🎶','Bem-vindo ao Louvor!','Aqui fica tudo do ministério: a escala na tela inicial, cifras, letras e avisos, num lugar só.'],
+ ['📅','Escala na tela inicial','A escala pronta aparece logo na tela inicial, com equipe e músicas. ✓ azul ao lado do nome = a pessoa já visualizou. Pontinho vermelho piscando = tem observação, toque pra ver.'],
  ['🎸','Cifras e Vocal','Mesma numeração nas duas: o número da cifra é o número da letra. Busque por número, nome ou trecho.'],
  ['🎤','Letra do seu jeito','Monte a letra em partes (estrofe, refrão, ponte), marque quantas vezes repete e apresente igual ao Holyrics, passando parte por parte.'],
  ['📝','Anotações e tom','Anote na música o que quiser (ex.: canto essa em C) e veja o tom ao lado de cada música.'],
@@ -717,6 +732,8 @@ async function enviarAviso(){const titulo=$('avisoTitulo').value.trim();
  await gravarAviso(titulo,$('avisoTexto').value.trim());
  alert('Aviso publicado no Início!');ir('inicio');carregarBanco();}
 (function(){const m=localStorage.getItem('louvor-musica');if(m!==null&&MUSICAS[+m])atual=+m;})();
+try{history.replaceState({louvor:'home'},'');}catch(e){}
+armarVoltarCelular();
 render();
 carregarPerfil().then(()=>{if(['inicio','escalas','avisos'].includes(aba)&&atual===null)render();});
 carregarBanco();
