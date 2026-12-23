@@ -1498,12 +1498,14 @@ function buscarVersoes(){const nome=$('novaNome').value.trim();
  
  +opcoes.map((o,k)=>`<div class="versao${k===0?' on':''}" id="versao-${k}">
   <label class="mini-check"><input type="radio" name="versao" ${k===0?'checked':''} onchange="escolherVersao(${k})"> ${o.rot}</label>
-  <div class="video-moldura" style="margin:10px 0"><iframe loading="lazy" src="https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(o.q)}" allowfullscreen title="Versões no YouTube"></iframe></div>
-  <a class="btn btn2 mini" href="https://www.youtube.com/results?search_query=${encodeURIComponent(o.q)}" target="_blank" rel="noopener">Abrir no YouTube</a></div>`).join('')
+  <a class="btn btn-destaque" style="display:block;text-align:center;margin:10px 0" href="https://www.youtube.com/results?search_query=${encodeURIComponent(o.q)}" target="_blank" rel="noopener">▶️ Abrir busca no YouTube</a>
+  <p class="sub">Toque, escolha o vídeo certo, copie o link dele e cole aqui embaixo — a prévia aparece tocando.</p></div>`).join('')
  +`<label>Quem canta</label><input id="novaArtista" placeholder="Ex.: Hillsong em Português">
  <label>Tom (se souber)</label><input id="novaTom" placeholder="Ex.: D">
- <label>Link do vídeo escolhido</label><input id="novaLink" placeholder="Cole o link do YouTube da versão certa">
+ <label>Link do vídeo escolhido</label><input id="novaLink" placeholder="Cole o link do YouTube da versão certa" oninput="previaNovaMusica()"><div id="previaNova"></div>
  <button style="width:100%" class="btn-destaque" onclick="confirmarNovaMusica()">✅ OK — é essa versão, adicionar</button>`;}
+function previaNovaMusica(){const el=$('previaNova');if(!el)return;const vid=videoId($('novaLink').value.trim());
+ el.innerHTML=vid?`<div class="video-moldura" style="margin:10px 0"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy" title="Prévia do vídeo"></iframe></div>`:'<p class="sub">Cole o link do vídeo para ver a prévia aqui.</p>';}
 function escolherVersao(k){versaoEscolhida=k;
  document.querySelectorAll('.versao').forEach((el,i)=>el.classList.toggle('on',i===k));}
 async function confirmarNovaMusica(){const nome=$('novaNome').value.trim();
