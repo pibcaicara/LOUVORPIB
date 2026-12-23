@@ -173,7 +173,7 @@ body.tema-claro .mini{padding:9px 13px;font-size:15px;border-radius:12px}
 .chat-chip.on{background:var(--grad-ouro);color:#3a2703;border-color:transparent;font-weight:800}
 .chat-msgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:12px;display:flex;flex-direction:column;gap:8px}
 .chat-msg{max-width:82%;padding:10px 14px;border-radius:18px;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff);align-self:flex-start;word-break:break-word;white-space:pre-line;font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',sans-serif}
-.chat-msg.minha{align-self:flex-end}
+.chat-msg.minha{align-self:flex-end;background:var(--chat-bolha,rgba(255,255,255,.08));color:var(--chat-texto,#ffffff)}
 .chat-msg small.chat-nome{display:block;font-size:13px;margin-bottom:3px;font-weight:800}
 .chat-msg small.chat-nome .arroba{font-weight:700;opacity:.85}
 .chat-apagar{display:block;margin:7px 0 0 auto;padding:4px 10px;font-size:12.5px;border-radius:99px;background:transparent;color:inherit;border:1px solid currentColor;opacity:.65;box-shadow:none}
@@ -1323,7 +1323,7 @@ function desenharChatMsgs(forcarFim){const el=$('chatMsgs');if(!el)return;
  const topoAntes=el.scrollTop;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- ${cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
+ ${m.deId===meuId()?'':cabecaMsgChat(m)}${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal',true)">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}${m.tipo==='letra'&&typeof m.letra==='string'&&m.deId!==meuId()?`<br><button class="btn-destaque" style="margin-top:8px" onclick="adicionarLetraRepertorio(${m.ts||0},'${esc(String(m.deId||''))}')">➕ Adicionar ao repertório</button>`:''}${m.deId===meuId()?`<button class="chat-apagar" onclick="apagarMensagemChat(${m.ts||0})">🗑 Apagar pra todos</button>`:''}</div>`).join(''):'';
  el.scrollTop=(forcarFim||estavaNoFim)?el.scrollHeight:topoAntes;}
 async function apagarMensagemChat(ts){const m=chatMsgs.find(x=>x.ts===ts&&x.deId===meuId());if(!m)return;
  if(!confirm('Apagar esta mensagem pra todos?'))return;
