@@ -211,6 +211,7 @@ const SB_URL='https://gnclbcugggauzkfdhhlw.supabase.co';
 const SB_KEY='sb_publishable_P4GPBGsw31kWMB_cLSxUyQ_vXuM6y0b';
 const VAPID_PUB='BBuTW0VghUA3toYM4DWXSTKH17rDr08TlwUmfaCKVkYo5pshGJx9yiQ3dvtnxnuQv1CQxOr43ubPIG7_oHmEb3Q';
 let aba=localStorage.getItem('louvor-tela')||'inicio',lider=sessionStorage.getItem('louvor-lider')==='1',atual=null,historico=[];
+let modoDetalhe=localStorage.getItem('louvor-modo-detalhe')||'vocal';if(modoDetalhe!=='cifras'&&modoDetalhe!=='vocal')modoDetalhe='vocal';
 let fotoUsuario=localStorage.getItem('louvor-foto')||'';
 let tema=localStorage.getItem('louvor-tema')||'escuro';
 let prefs={notificacoes:true,corBotao:'#7c4dff',fonte:'padrao',corLetra:'',corFundo:'',obsEscala:''};
@@ -322,7 +323,7 @@ function abrirMenu(){const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifr
  <button data-tut="chat" class="menu-item" onclick="fecharMenu();abrirChat()">💬 Chat</button>
  </div></div>`;}
 function fecharMenu(){$('menu').innerHTML='';}
-function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual});aba=a;atual=null;
+function ir(a){if(a!==aba||atual!==null)historico.push({aba,atual,modo:modoDetalhe});aba=a;atual=null;
  localStorage.setItem('louvor-tela',aba);localStorage.removeItem('louvor-musica');render();window.scrollTo(0,0);}
 function irInicio(){aba='inicio';atual=null;historico=[];fecharMenu();
  localStorage.setItem('louvor-tela','inicio');localStorage.removeItem('louvor-musica');
@@ -342,7 +343,7 @@ window.addEventListener('popstate',()=>{
  /* já está na Home: deixa o voltar sair do app de verdade */
  try{history.back();}catch(e){}});
 function voltarTela(){const ant=historico.pop();
- if(ant){aba=ant.aba;atual=ant.atual;}
+ if(ant){aba=ant.aba;atual=ant.atual;if(ant.modo)modoDetalhe=ant.modo;}
  else if(atual!==null){atual=null;}
  else aba='inicio';
  localStorage.setItem('louvor-tela',aba);
@@ -356,7 +357,7 @@ function cardConta(){if(!sbUser)return `<div class="card"><b>👤 Sua conta</b><
  return ''; /* logado: sem mensagem nem botão grande na conta */}
 function cardEscala(x,i,destaque){return `<div class="card"${destaque?' style="border:2px solid var(--gold);box-shadow:0 18px 40px rgba(242,193,78,.28)"':''}><b style="font-size:22px">${esc(x.culto)}</b><br><span class="sub">📅 ${esc(x.data)} · ${(x.musicas||[]).length} músicas</span>
  ${x.equipe?`<div style="margin:12px 0;line-height:1.9">${htmlEquipe(x.equipe,chaveEscala(x))}</div>`:''}
- ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n})"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}</div></div>`}).join('')}
+ ${(x.musicas||[]).map(n=>{const m=MUSICAS[n];if(!m)return '';return `<div class="item" onclick="abrir(${n},false,'vocal')"><span class="num">${n+1}</span><div><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista)}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(n)}</div></div>`}).join('')}
  <div class="row"><button class="btn2" onclick="copiarEscala(${i})">📋 Copiar links</button>${lider?`<button class="btn2" onclick="excluirEscala(${i})">🗑 Excluir</button>`:''}</div></div>`;}
 
 /* Stories: foto do momento, 24h, tela cheia em retrato por 7 segundos.
@@ -511,7 +512,7 @@ function verInicio(){carregarStoriesHome();const e=escalas();e.forEach(x=>marcar
  +(avisosDB.length?`<p class="secao">📣 Aviso recente</p><div class="card" onclick="ir('avisos')" style="cursor:pointer"><b>${esc(avisosDB[0].titulo)}</b>${avisosDB[0].texto?`<br><span class="sub">${esc(avisosDB[0].texto)}</span>`:''}</div>`:'')
  +(!sbUser?cardConta():'')
  +`<p class="secao">⭐ Músicas em destaque</p>`
- +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(i)}</div><span class="seta">›</span></div>`}).join('')
+ +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i},false,'vocal')"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(i)}</div><span class="seta">›</span></div>`}).join('')
  +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório</span></div>`;}
 function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
@@ -736,7 +737,7 @@ async function ativarNotificacoes(){prefs.notificacoes=true;salvarPrefs();if(!('
  else new Notification('Louvor PIB no Caiçara 🎶',{body:texto});
  alert(inscrito?'Notificações ativadas e registradas! 🙏':'Notificações ativadas neste aparelho! 🙏');}
 const numeroMusica=i=>i+1; /* número único: mesmo em Cifras e Vocal/Letra */
-const seloNumero=i=>`<span class="num" style="width:64px;height:64px;font-size:26px;flex:none" title="Número da música (mesmo na cifra e na letra)">${numeroMusica(i)}</span>`;
+const seloNumero=i=>`<span class="num" style="width:64px;height:64px;font-size:26px;flex:none" title="Número da música">${numeroMusica(i)}</span>`;
 function verLista(tipo){$('app').innerHTML=`<h2>${tipo==='cifras'?'🎸 Cifras':'🎤 Vocal'}</h2>
  <input id="busca" placeholder="Buscar por número, nome ou trecho…" oninput="filtrar('${tipo}')">
  <div id="lista"></div>`;filtrar(tipo);}
@@ -744,23 +745,22 @@ const temLetra=i=>{try{return !!lerLetra(i).letra.trim();}catch(e){return false;
 const seloLetra=i=>temLetra(i)?`<span class="selo-L" title="Letra disponível">L</span> <span class="sub" style="color:#4ade80;font-weight:700">Letra disponível</span>`:'';
 function filtrar(tipo){const q=norm($('busca').value.trim());
  const lista=MUSICAS.map((m,i)=>[m,i]).filter(([m,i])=>!q||String(i+1)===q||norm(m.nome+' '+m.artista).includes(q));
- $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span>
- <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${seloLetra(i)}</div>
+ $('lista').innerHTML=lista.length?lista.map(([m,i])=>`<div class="item" onclick="abrir(${i},false,'${tipo}')"><span class="num">${i+1}</span>
+ <div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${tipo==='vocal'?seloLetra(i):''}</div>
  <span class="seta">›</span></div>`).join(''):'<div class="card">Nada encontrado.</div>';}
-function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,atual});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
+function abrir(i,semHistorico,modo){const modoAnt=modoDetalhe;if(modo==='cifras'||modo==='vocal')modoDetalhe=modo;else if(!semHistorico)modoDetalhe=(aba==='cifras'||aba==='vocal')?aba:'vocal';try{localStorage.setItem('louvor-modo-detalhe',modoDetalhe);}catch(e){}const ehCifra=modoDetalhe==='cifras';if(!semHistorico&&atual!==i)historico.push({aba,atual,modo:modoAnt});atual=i;localStorage.setItem('louvor-musica',i);localStorage.setItem('louvor-tela',aba);const m=MUSICAS[i],vid=videoId(m.link);
  const texto=localStorage.getItem('louvor-texto-'+i)||'';
  $('app').innerHTML=`<div class="card detalhe-cabeca"><div style="display:flex;align-items:center;gap:14px">${seloNumero(i)}<div><div class="sub"><b>Música nº ${numeroMusica(i)}</b></div><h2 style="margin:2px 0">${esc(m.nome)}</h2></div></div>
- <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} <span id="seloLetraCabeca">${seloLetra(i)}</span>
+ <span class="sub">${esc(m.artista||'')} · ${esc(m.origem||'')}</span> ${seloTom(i)} ${ehCifra?'':`<span id="seloLetraCabeca">${seloLetra(i)}</span>`}
  ${lider?`<div class="row" style="margin-top:10px"><input id="tomEdit-${i}" value="${esc(m.tom||'')}" placeholder="Tom (ex.: G, Bb, Dm)" style="flex:1"><button class="btn2" onclick="salvarTom(${i},'tomEdit-${i}')">Salvar tom</button></div>`:''}
  ${vid?`<div class="video-moldura"><iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen loading="lazy"></iframe></div>`:``}
- <div class="row"><a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>
+ <div class="row">${ehCifra?`<a class="btn btn-destaque" href="${cifraUrl(m)}" target="_blank" rel="noopener">🎸 Abrir cifra</a>`:''}
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
- <button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>
+ ${ehCifra?'':`<button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>`}
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
- <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:``}
- ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
- <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>
- ${htmlLetra(i)}${htmlNotas(i)}`;
+ ${ehCifra?`<div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:``}
+ ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra aqui…">${esc(texto)}</textarea>
+ <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>`:htmlLetra(i)}${htmlNotas(i)}`;
  window.scrollTo(0,0);}
 
 /* ===== Letra corrida + slides por bloco + anotações ===== */
@@ -792,8 +792,7 @@ function lerLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveLetra(i))|
    d.partes.forEach(parte=>{const texto=(parte.texto||'').trim();if(!texto)return;
     for(let k=0;k<Math.max(1,parte.repete||1);k++)blocos.push(texto);});
    return{letra:blocos.join('\n\n'),notas:d.notas||''};}}catch(e){}
- const antigo=localStorage.getItem('louvor-texto-'+i)||'';
- return{letra:antigo||letraPadrao(i),notas:''};}
+ return{letra:letraPadrao(i),notas:''};}
 function gravarLetra(i,d){try{localStorage.setItem(chaveLetra(i),JSON.stringify({letra:d.letra||'',notas:d.notas||''}));}
  catch(e){alert('Aparelho sem espaço pra salvar.');}}
 function slidesDaLetra(letra){const texto=(letra||'').replace(/\r\n?/g,'\n').trim();
@@ -827,7 +826,7 @@ function salvarLetra(i,quieto){const campo=$('letraInteira');if(!campo)return le
  return d;}
 function htmlNotas(i){const d=lerLetra(i);
  return `<div class="card"><h3>📝 Minhas anotações</h3>
- <textarea id="notasMusica" rows="4" placeholder="Ex.: eu canto essa em C · estudar mais essa letra · entrada depois da bateria…" oninput="salvarNotas(${i})">${esc(d.notas||'')}</textarea>
+ <textarea id="notasMusica" rows="4" placeholder="Ex.: eu canto essa em C · estudar mais essa música · entrada depois da bateria…" oninput="salvarNotas(${i})">${esc(d.notas||'')}</textarea>
  <span class="salvo" id="notasSalvas">${d.notas?'Salvo neste aparelho ✓':'Só você vê. Salva sozinha enquanto escreve.'}</span></div>`;}
 function salvarNotas(i){const d=lerLetra(i);d.notas=$('notasMusica').value;gravarLetra(i,d);
  const s=$('notasSalvas');if(s)s.textContent='Salvo neste aparelho ✓';}
@@ -1035,7 +1034,7 @@ async function confirmarNovaMusica(){const nome=$('novaNome').value.trim();
  alert('Música adicionada — canção '+numero+'\n'+nome+(artista?' — '+artista:''));
  carregarBanco();}
 function mostrarBalaoNova(idx){const m=MUSICAS[idx];if(!m)return;
- $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();abrir(${idx})">🎵 Nova música adicionada — conferir<small>Canção ${idx+1} · ${esc(m.nome)}${m.artista?' — '+esc(m.artista):''} · toque pra abrir a letra com vídeo</small></div>`;
+ $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();abrir(${idx},false,'vocal')">🎵 Nova música adicionada — conferir<small>Canção ${idx+1} · ${esc(m.nome)}${m.artista?' — '+esc(m.artista):''} · toque pra abrir a letra com vídeo</small></div>`;
  localStorage.setItem('louvor-nova-vista',m.nome+'|'+(m.artista||''));
  clearTimeout(window._balaoTimer);window._balaoTimer=setTimeout(fecharBalaoNova,7000);}
 function fecharBalaoNova(){$('balao').innerHTML='';clearTimeout(window._balaoTimer);}
@@ -1093,7 +1092,7 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
 function desenharChatMsgs(){const el=$('chatMsgs');if(!el)return;
  const visiveis=chatMsgs.filter(msgVisivel);
  el.innerHTML=visiveis.length?visiveis.map(m=>`<div class="chat-msg${m.deId===meuId()?' minha':''}">
- <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica})">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}</div>`).join(''):'';
+ <small>${esc(m.deNome||'Integrante')}${m.lider?' 👑':''}</small>${destacarMencoes(m.texto||'')}${m.musica!=null&&MUSICAS[m.musica]?`<br><button class="btn2" style="margin-top:8px" onclick="minimizarChat();abrir(${m.musica},false,'vocal')">🎵 Abrir música nº ${numeroMusica(m.musica)}</button>`:''}</div>`).join(''):'';
  el.scrollTop=el.scrollHeight;}
 function trocarConversa(id){chatConversa=id;desenharChat();}
 function inserirMencao(nome){const c=$('chatTexto');if(!c)return;
@@ -1127,7 +1126,7 @@ async function verificarInbox(){if(!sbUser)return;
    if(r.titulo==='__compartilhar__'&&d.paraId===meuId()){
     marcarAvisado(r.id);mudou=true;
     notificar('🎵 '+(d.deNome||'Um integrante')+' encaminhou uma música pra você',
-     'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+')');}
+     'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+",false,'vocal')");}
    else if(r.titulo==='__chat__'&&((d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId())){
     marcarAvisado(r.id);mudou=true;
     if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
