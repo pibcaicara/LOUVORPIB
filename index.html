@@ -64,7 +64,7 @@ body.tema-claro .menu-lateral{background:linear-gradient(180deg,#ffffff,#efe8ff)
 body.tema-claro .menu-item{background:#fff}
 .menu-item.on{background:var(--grad-ouro);color:#3a2703;border:none;box-shadow:0 10px 22px rgba(242,193,78,.4)}
 @keyframes itemEntra{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:translateX(0)}}
-.foto-anel{display:block;width:96px;height:96px;margin:0 auto 10px;border-radius:50%;padding:3.5px;background:linear-gradient(45deg,#8a94a6,#c3cad9);box-shadow:0 14px 28px rgba(0,0,0,.4)}
+.foto-anel{position:relative;display:block;width:96px;height:96px;margin:0 auto 10px;border-radius:50%;padding:3.5px;background:linear-gradient(45deg,#8a94a6,#c3cad9);box-shadow:0 14px 28px rgba(0,0,0,.4)}
 .foto-anel.pendente{background:linear-gradient(45deg,#ffdf8e,#f2c14e,#d62976,#7c4dff)}
 .foto-anel img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;border:3px solid #241657}
 .foto-iniciais{display:flex;width:100%;height:100%;border-radius:50%;background:var(--grad);color:#fff;align-items:center;justify-content:center;font-size:32px;font-weight:900;border:3px solid #241657}
@@ -346,14 +346,14 @@ async function gravarAviso(titulo,texto){try{await sbFetch('louvor_avisos',{meth
 function saudacao(){const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';}
 function iniciais(){const n=perfil&&perfil.nome?perfil.nome.trim():'';if(!n)return '👤';
  return n.split(/\s+/).slice(0,2).map(x=>x[0].toUpperCase()).join('');}
-function fotoHtml(){const pendente=avisosDB.length>0||escalas().length>0;
- return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}</span>`;}
+function fotoHtml(comMais){const pendente=avisosDB.length>0||escalas().length>0;
+ return `<span class="foto-anel${pendente?' pendente':''}">${fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="foto-iniciais">${esc(iniciais())}</span>`}${comMais?'<span class="story-mais">+</span>':''}</span>`;}
 function aplicarTema(){document.body.className=(tema==='claro'?'tema-claro':'')+(sbUser?'':' deslogado');localStorage.setItem('louvor-tema',tema);aplicarPrefs();}
 function trocarTema(t){tema=t;aplicarTema();abrirMenu();}
 function abrirMenu(){if(!sbUser){render();return;}const itens=[['inicio','🏠 Início'],['cifras','🎸 Cifras'],['vocal','🎤 Vocal'],['avisos','📣 Avisos'],['chat','💬 Chat'],['conta','👤 Conta'],['config','⚙️ Configurações'],['lider','👑 Líder']];
  $('menu').innerHTML=`<div class="menu-fundo" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu()"><div class="menu-lateral" onclick="event.stopPropagation()">
  <div style="text-align:center;margin-bottom:12px">
- <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();ir('conta')">${fotoHtml()}</button>
+ <button style="background:none;border:none;cursor:pointer;padding:0" onclick="if(typeof tutAtivo!=='undefined'&&tutAtivo)return;fecharMenu();tocarMinhaBolinha()" aria-label="Postar story">${fotoHtml(true)}</button>
  <p style="margin:0;font-weight:800;font-size:19px">${saudacao()}${primeiroNome()?', '+esc(primeiroNome()):''}!</p>
  <small class="sub">PIB no Caiçara</small></div>
  ${itens.map((i,x)=>`<button data-tut="${i[0]}" class="menu-item${aba===i[0]&&atual===null?' on':''}" style="animation-delay:${x*70}ms" onclick="if(tutCliqueMenu('${i[0]}'))return;fecharMenu();${i[0]==='chat'?'abrirChat()':`ir('${i[0]}')`}">${i[1]}</button>`).join('')}
@@ -443,10 +443,6 @@ function htmlStories(){const vistos=storiesVistos();const meuIdStory=sbUser?sbUs
  const membros=(membrosCache||[]).filter(m=>m.id!==meuIdStory)
   .sort((a,b)=>((storyDe(b.id)?1:0)-(storyDe(a.id)?1:0))||String(a.nome||'').localeCompare(String(b.nome||'')));
  let h='<div class="stories" id="storiesHome">';
- /* bolinha do perfil com + : adicionar story */
- h+=`<button type="button" class="story-item" onclick="tocarMinhaBolinha()"><span class="story-anel">`
-  +(fotoUsuario?`<img src="${fotoUsuario}" alt="">`:`<span class="story-ini">${esc(iniciais())}</span>`)
-  +`<span class="story-mais">+</span></span><span class="story-nome">Seu story</span></button>`;
  /* story publicado: bolinha igual a dos outros membros, clicar abre em retrato */
  if(meuStory){const visto=vistos[meuIdStory]>=meuStory.ts;
   h+=`<button type="button" class="story-item" onclick="abrirStory('${esc(meuIdStory)}')">
@@ -734,7 +730,7 @@ async function confirmarNotificacoesCadastro(){if(prefs.notificacoes)await ativa
  fecharOverlay();mostrarTutorialCadastro();}
 let tutPasso=0,tutAtivo=false;
 const TUTORIAL=[
- ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou. No topo ficam as bolinhas dos stories: toque na sua foto com + para postar.'],
+ ['inicio','🏠 Início','Aqui aparece a escala pronta do culto, com a equipe e as músicas. ✓ azul = já visualizou. No topo ficam as bolinhas dos stories dos membros: para postar o seu, toque na sua foto com + no menu.'],
  ['cifras','🎸 Cifras','Todas as músicas numeradas com tom, para os instrumentistas. Busque por número, nome ou trecho.'],
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
  ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
