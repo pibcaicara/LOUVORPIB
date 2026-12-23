@@ -798,7 +798,7 @@ const TUTORIAL=[
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
  ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
  ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
- ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Tocando em Todos você escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder.'],
+ ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Em “Falando com: Todos” você toca e escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder.'],
  ['conta','👤 Conta','Seus dados do cadastro e sua foto. Em Editar perfil você muda nome, apelido e função — vale na lista de membros, no chat e na escala. Você fica logado.'],
  ['config','⚙️ Configurações','Tema, cores, fonte e notificações ficam aqui — e também o botão para ver este tutorial de novo quando quiser.'],
  ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
@@ -1460,8 +1460,8 @@ function desenharChat(){const j=$('chatJanela');j.style.display='flex';
  j.innerHTML=`<div class="chat-topo"><b>💬 Chat do Louvor</b>
  <button class="btn2" onclick="minimizarChat()" aria-label="Minimizar">—</button>
  <button class="btn2" onclick="fecharChat()" aria-label="Fechar">✕</button></div>
- <div class="chat-destino"><span>Para:</span>
- <button type="button" class="chat-destino-btn" onclick="alternarDestinoChat()">${destino?'👤 '+esc(rotuloMembro(destino))+' · privado':marcado?'👥 Todos · @'+esc(nomeExibicao(marcado).split(' ')[0])+' marcada':'👥 Todos'} ▾</button></div>
+ <div class="chat-destino"><span>Falando com:</span>
+ <button type="button" class="chat-destino-btn" onclick="alternarDestinoChat()" aria-label="Falando com: ${destino?esc(nomeExibicao(destino)):marcado?'Todos, marcando '+esc(nomeExibicao(marcado)):'Todos'} — tocar para trocar">${destino?'👤 '+esc(nomeExibicao(destino))+' · privado':marcado?'👥 Todos · @'+esc(nomeExibicao(marcado).split(' ')[0])+' marcada':'👥 Todos'} ▾</button></div>
  ${chatDestinoAberto?`<div class="chat-destino-lista">
   <button type="button" class="chat-destino-op${chatConversa==='todos'&&!marcado?' on':''}" onclick="escolherDestinoChat('todos')"><span>👥</span><span>Todos<small>Sem escolher ninguém: mensagem para todo o grupo</small></span>${chatConversa==='todos'&&!marcado?'<span class="check">✓</span>':''}</button>
   ${membros.length?membros.map(m=>`<div class="chat-destino-pessoa"><b>👤 ${esc(rotuloMembro(m))}</b><div class="chat-destino-acoes">
