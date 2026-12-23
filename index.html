@@ -327,7 +327,7 @@ function verInicio(){const e=escalas();e.forEach(x=>marcarVisto(x));const dia=Ma
  +(!sbUser?cardConta():'')
  +`<p class="secao">⭐ Músicas em destaque</p>`
  +destaque.map(i=>{const m=MUSICAS[i];return `<div class="item" onclick="abrir(${i})"><span class="num">${i+1}</span><div style="flex:1"><b>${esc(m.nome)}</b><br><span class="sub">${esc(m.artista||'')}</span> ${m.tom?`<span class="tom">Tom ${esc(m.tom)}</span>`:''} ${seloLetra(i)}</div><span class="seta">›</span></div>`}).join('')
- +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório · cifra, letra e tom abrem sem internet</span></div>`;}
+ +`<div class="card" style="text-align:center"><span class="sub">🎸 ${MUSICAS.length} músicas no repertório</span></div>`;}
 function verAvisos(){$('app').innerHTML=`<h2>📣 Avisos</h2>`
  +(avisosDB.length?avisosDB.map(a=>`<div class="card"><b>${esc(a.titulo)}</b>${a.texto?`<br>${esc(a.texto)}`:''}</div>`).join('')
  :'<div class="card">Nenhum aviso ainda. 🙏</div>');}
@@ -536,7 +536,7 @@ function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,a
  <a class="btn btn2" href="${m.link}" target="_blank" rel="noopener">▶️ YouTube</a>
  <button class="btn2" onclick="copiar(${i})">📋 Copiar letra</button>
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
- <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui e fica offline.</p>'}
+ <div class="card"><h3>🎸 Cifra — música nº ${numeroMusica(i)}</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui.</p>'}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
  <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>
  ${htmlLetra(i)}${htmlNotas(i)}`;
@@ -652,7 +652,7 @@ document.addEventListener('keydown',e=>{if(!pres)return;
  else if(e.key==='ArrowLeft')passarPres(-1);
  else if(e.key==='Escape')fecharPres();});
 
-function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo! Abre sem internet.');abrir(i,true);}
+function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo!');abrir(i,true);}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
 async function copiar(i){const letra=lerLetra(i).letra.trim();
  const t=letra?textoMusica(i)+'\n\n'+letra:textoMusica(i);
