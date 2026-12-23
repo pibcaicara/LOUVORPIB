@@ -72,6 +72,37 @@ body.tema-claro .menu-item{background:#fff}
 .voltar:active{transform:scale(.92)}
 .detalhe-cabeca{text-align:left}
 .detalhe-cabeca h2{margin:12px 0 4px;font-size:30px}
+
+.parte{border:1px solid var(--border);border-radius:18px;padding:16px;margin:0 0 12px;background:var(--card2)}
+.parte-cab{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.parte-nome{font-weight:900;font-size:17px;letter-spacing:.4px;text-transform:uppercase;color:var(--gold)}
+body.tema-claro .parte-nome{color:#9a6a00}
+.repete{background:var(--grad-ouro);color:#3a2703;border-radius:99px;padding:2px 12px;font-size:13.5px;font-weight:900}
+.parte pre{margin:10px 0 0;font-size:20px}
+.parte-edit input.nome-parte{font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.parte-edit textarea{min-height:110px;font-size:18px;line-height:1.55}
+.mini{padding:9px 13px;font-size:15px;border-radius:12px}
+.stepper{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:99px;padding:4px}
+.stepper button{width:38px;height:38px;padding:0;border-radius:50%;font-size:19px}
+.stepper b{min-width:44px;text-align:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:10px 15px;font-size:15px;border-radius:99px}
+.salvo{color:var(--muted);font-size:13.5px}
+#apresentacao{position:fixed;inset:0;z-index:200;background:radial-gradient(800px 500px at 85% -10%,rgba(124,77,255,.5),transparent 60%),linear-gradient(180deg,#1a1145,#0d0a1f);color:#fff;display:flex;flex-direction:column;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+.pres-topo{display:flex;align-items:center;gap:12px}
+.pres-topo .titulo{flex:1;font-weight:900;font-size:19px}
+.pres-barra{height:6px;border-radius:99px;background:rgba(255,255,255,.18);margin:16px 0 6px;overflow:hidden}
+.pres-barra i{display:block;height:100%;background:var(--grad-ouro);border-radius:99px;transition:width .35s}
+.pres-corpo{flex:1;display:flex;flex-direction:column;justify-content:center;overflow-y:auto;padding:14px 2px;cursor:pointer}
+.pres-parte{color:var(--gold2);font-weight:900;letter-spacing:2.4px;text-transform:uppercase;font-size:15px;text-align:center;margin-bottom:16px}
+.pres-letra{text-align:center;font-weight:800;line-height:1.42;white-space:pre-wrap;animation:sobe .35s both}
+.pres-proxima{border-top:1px solid rgba(255,255,255,.18);padding-top:14px;text-align:center;color:rgba(255,255,255,.62)}
+.pres-proxima .rot{font-size:12px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800;color:rgba(255,255,255,.5)}
+.pres-proxima .txt{font-size:17px;white-space:pre-wrap;max-height:74px;overflow:hidden;margin-top:5px}
+.pres-nav{display:flex;gap:12px;align-items:center;margin-top:16px}
+.pres-nav button{flex:1;padding:17px;font-size:19px}
+.pres-nav .fechar{flex:none;width:56px;padding:17px 0}
+.pres-conta{text-align:center;color:rgba(255,255,255,.65);font-size:14px;font-weight:700}
 </style></head><body>
 <div class="wrap">
 <header class="top">
@@ -286,8 +317,123 @@ function abrir(i,semHistorico){if(!semHistorico&&atual!==i)historico.push({aba,a
  <button class="btn2" onclick="compartilhar(${i})">↗ Compartilhar</button></div></div>
  <div class="card"><h3>Cifra / letra</h3>${texto?`<pre>${esc(texto)}</pre>`:'<p class="sub">Ainda não salva no aparelho. O líder pode colar aqui e fica offline.</p>'}
  ${lider?`<textarea id="textoMusica" rows="10" placeholder="Cole a cifra/letra aqui…">${esc(texto)}</textarea>
- <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>`;
+ <button onclick="salvarTexto(${i})">Salvar no aparelho</button>`:''}</div>
+ ${htmlLetra(i)}${htmlNotas(i)}`;
  window.scrollTo(0,0);}
+
+/* ===== Minha letra em partes + apresentação (Holyrics) + anotações ===== */
+let editandoLetra=null,pres=null;
+const uidLetra=()=>sbUser&&sbUser.id?sbUser.id:'local';
+const chaveLetra=i=>'louvor-letra-'+uidLetra()+'-'+i;
+function lerLetra(i){try{const d=JSON.parse(localStorage.getItem(chaveLetra(i))||'null');
+  if(d&&Array.isArray(d.partes))return{partes:d.partes,notas:d.notas||''};}catch(e){}
+ const antigo=localStorage.getItem('louvor-texto-'+i)||'';
+ return{partes:antigo?[{nome:'Letra',texto:antigo,repete:1}]:[],notas:''};}
+function gravarLetra(i,d){try{localStorage.setItem(chaveLetra(i),JSON.stringify(d));}catch(e){alert('Aparelho sem espaço pra salvar.');}}
+const TIPOS_PARTE=['Primeira estrofe','Refrão','Segunda estrofe','Terceira estrofe','Pré-refrão','Ponte','Introdução','Final'];
+function htmlLetra(i){const d=lerLetra(i);const tem=d.partes.some(p=>(p.texto||'').trim());
+ if(editandoLetra===i)return htmlEditarLetra(i,d);
+ return `<div class="card"><h3>🎤 Minha letra</h3>
+ ${d.partes.length?d.partes.map(p=>`<div class="parte"><div class="parte-cab"><span class="parte-nome">${esc(p.nome||'Parte')}</span>${(p.repete||1)>1?`<span class="repete">repete x${p.repete}</span>`:''}</div><pre>${esc(p.texto||'')}</pre></div>`).join('')
+ :'<p class="sub">Monte a letra do seu jeito: primeira estrofe, refrão, segunda estrofe, ponte… e marque quantas vezes repete. Fica salva neste aparelho, só pra você.</p>'}
+ <div class="row">${tem?`<button class="btn-destaque" onclick="apresentar(${i})">▶ Apresentar letra</button>`:''}
+ <button class="${tem?'btn2':''}" onclick="editarLetra(${i})">✏️ ${d.partes.length?'Editar minha letra':'Montar minha letra'}</button></div></div>`;}
+function htmlEditarLetra(i,d){const partes=d.partes.length?d.partes:
+ [{nome:'Primeira estrofe',texto:'',repete:1},{nome:'Refrão',texto:'',repete:2},{nome:'Segunda estrofe',texto:'',repete:1}];
+ return `<div class="card"><h3>✏️ Editar minha letra</h3>
+ <datalist id="tiposParte">${TIPOS_PARTE.map(t=>`<option value="${t}">`).join('')}</datalist>
+ <div id="partesEdit">${partes.map((p,k)=>htmlParteEdit(i,p,k,partes.length)).join('')}</div>
+ <p class="sub" style="margin:14px 0 4px">Adicionar parte:</p>
+ <div class="chips">${['Estrofe','Refrão','Ponte','Pré-refrão','Final'].map(t=>`<button class="btn2 chip" onclick="adicionarParte(${i},'${t}')">＋ ${t}</button>`).join('')}</div>
+ <div class="row"><button class="btn-destaque" onclick="concluirLetra(${i})">✔ Pronto</button>
+ <button class="btn2" onclick="apresentar(${i})">▶ Apresentar</button>
+ <span class="salvo" id="letraSalva">Salva sozinha neste aparelho ✓</span></div></div>`;}
+function htmlParteEdit(i,p,k,total){return `<div class="parte parte-edit" data-k="${k}">
+ <div class="parte-cab"><span class="num" style="width:38px;height:38px;font-size:15px">${k+1}</span>
+ <input class="nome-parte" style="flex:1;min-width:150px;margin:0" list="tiposParte" value="${esc(p.nome||'')}" placeholder="Nome da parte" oninput="coletarLetra(${i})">
+ <button class="btn2 mini" title="Subir" onclick="moverParte(${i},${k},-1)" ${k===0?'disabled style="opacity:.35"':''}>⬆</button>
+ <button class="btn2 mini" title="Descer" onclick="moverParte(${i},${k},1)" ${k===total-1?'disabled style="opacity:.35"':''}>⬇</button></div>
+ <textarea placeholder="Escreva a letra desta parte…" oninput="coletarLetra(${i})">${esc(p.texto||'')}</textarea>
+ <div class="row" style="margin-top:0"><span class="sub"><b>Repete</b></span>
+ <span class="stepper"><button class="btn2" onclick="repeteParte(${i},${k},-1)">−</button><b id="rep-${k}">x${p.repete||1}</b><button class="btn2" onclick="repeteParte(${i},${k},1)">＋</button></span>
+ <button class="btn2 mini" onclick="duplicarParte(${i},${k})">⧉ Duplicar</button>
+ <button class="btn2 mini" onclick="excluirParte(${i},${k})">🗑 Excluir</button></div></div>`;}
+function coletarLetra(i){const d=lerLetra(i);const els=[...document.querySelectorAll('#partesEdit .parte-edit')];
+ if(els.length)d.partes=els.map((el,k)=>({nome:el.querySelector('.nome-parte').value.trim()||'Parte',
+  texto:el.querySelector('textarea').value,
+  repete:Math.max(1,parseInt((($('rep-'+k)||{}).textContent||'x1').replace('x',''))||1)}));
+ gravarLetra(i,d);const s=$('letraSalva');if(s)s.textContent='Salvo neste aparelho ✓';return d;}
+function editarLetra(i){editandoLetra=i;abrir(i,true);
+ const el=$('partesEdit');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}
+function concluirLetra(i){coletarLetra(i);editandoLetra=null;abrir(i,true);}
+function adicionarParte(i,tipo){const d=coletarLetra(i);
+ const nome=tipo==='Estrofe'?(d.partes.some(p=>/estrofe/i.test(p.nome))?'Segunda estrofe':'Primeira estrofe'):tipo;
+ d.partes.push({nome,texto:'',repete:tipo==='Refrão'?2:1});gravarLetra(i,d);abrir(i,true);
+ const tas=document.querySelectorAll('#partesEdit textarea');if(tas.length)tas[tas.length-1].focus();}
+function moverParte(i,k,dir){const d=coletarLetra(i);const j=k+dir;
+ if(j<0||j>=d.partes.length)return;[d.partes[k],d.partes[j]]=[d.partes[j],d.partes[k]];
+ gravarLetra(i,d);abrir(i,true);}
+function repeteParte(i,k,dir){const d=coletarLetra(i);
+ d.partes[k].repete=Math.min(10,Math.max(1,(d.partes[k].repete||1)+dir));
+ gravarLetra(i,d);const el=$('rep-'+k);if(el)el.textContent='x'+d.partes[k].repete;}
+function duplicarParte(i,k){const d=coletarLetra(i);
+ d.partes.splice(k+1,0,JSON.parse(JSON.stringify(d.partes[k])));gravarLetra(i,d);abrir(i,true);}
+function excluirParte(i,k){const d=coletarLetra(i);
+ if((d.partes[k].texto||'').trim()&&!confirm('Excluir a parte "'+d.partes[k].nome+'"?'))return;
+ d.partes.splice(k,1);gravarLetra(i,d);abrir(i,true);}
+function htmlNotas(i){const d=lerLetra(i);
+ return `<div class="card"><h3>📝 Minhas anotações</h3>
+ <textarea id="notasMusica" rows="4" placeholder="Ex.: eu canto essa em C · estudar mais essa letra · entrada depois da bateria…" oninput="salvarNotas(${i})">${esc(d.notas||'')}</textarea>
+ <span class="salvo" id="notasSalvas">${d.notas?'Salvo neste aparelho ✓':'Só você vê. Salva sozinha enquanto escreve.'}</span></div>`;}
+function salvarNotas(i){const d=lerLetra(i);d.notas=$('notasMusica').value;gravarLetra(i,d);
+ const s=$('notasSalvas');if(s)s.textContent='Salvo neste aparelho ✓';}
+/* Apresentação tipo Holyrics: parte por parte, com repetições na sequência */
+function sequenciaLetra(i){const seq=[];
+ lerLetra(i).partes.forEach(p=>{if(!(p.texto||'').trim())return;
+  const r=Math.max(1,p.repete||1);
+  for(let k=1;k<=r;k++)seq.push({nome:p.nome||'Parte',texto:p.texto,vez:k,de:r});});
+ return seq;}
+function apresentar(i){if(editandoLetra===i)coletarLetra(i);
+ const seq=sequenciaLetra(i);
+ if(!seq.length){alert('Monte sua letra primeiro: toque em Editar minha letra e escreva as partes.');editarLetra(i);return;}
+ pres={i,seq,pos:0,fonte:parseInt(localStorage.getItem('louvor-pres-fonte')||'34')};
+ let el=$('apresentacao');
+ if(!el){el=document.createElement('div');el.id='apresentacao';document.body.appendChild(el);}
+ el.style.display='flex';document.body.style.overflow='hidden';desenharPres();}
+function desenharPres(){const el=$('apresentacao');if(!el||!pres)return;
+ const m=MUSICAS[pres.i],atualP=pres.seq[pres.pos],prox=pres.seq[pres.pos+1];
+ const rotulo=atualP.nome+(atualP.de>1?' · '+atualP.vez+' de '+atualP.de:'');
+ el.innerHTML=`<div class="pres-topo"><div class="titulo">🎶 ${esc(m.nome)}${m.tom?' <span class="tom">Tom '+esc(m.tom)+'</span>':''}</div>
+ <button class="btn2 mini" onclick="fontePres(-3)">A−</button>
+ <button class="btn2 mini" onclick="fontePres(3)">A＋</button></div>
+ <div class="pres-barra"><i style="width:${(pres.pos+1)/pres.seq.length*100}%"></i></div>
+ <div class="pres-conta">${pres.pos+1} de ${pres.seq.length}</div>
+ <div class="pres-corpo" id="presCorpo">
+ <div class="pres-parte">${esc(rotulo)}</div>
+ <div class="pres-letra" style="font-size:${pres.fonte}px">${esc(atualP.texto)}</div></div>
+ ${prox?`<div class="pres-proxima"><div class="rot">A seguir · ${esc(prox.nome)}${prox.de>1?' · '+prox.vez+' de '+prox.de:''}</div>
+ <div class="txt">${esc(prox.texto.split('\n').slice(0,2).join('\n'))}</div></div>`
+ :'<div class="pres-proxima"><div class="rot">Última parte 🙏</div></div>'}
+ <div class="pres-nav"><button class="btn2 fechar" onclick="fecharPres()" aria-label="Fechar">✕</button>
+ <button class="btn2" onclick="passarPres(-1)" ${pres.pos===0?'disabled style="opacity:.4"':''}>⬅ Anterior</button>
+ <button class="btn-destaque" onclick="passarPres(1)" ${pres.pos>=pres.seq.length-1?'disabled style="opacity:.4"':''}>Próxima ➡</button></div>`;
+ const corpo=$('presCorpo');let x0=null;
+ corpo.ontouchstart=e=>{x0=e.touches[0].clientX;};
+ corpo.ontouchend=e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;
+  if(Math.abs(dx)>45)passarPres(dx<0?1:-1);
+  else passarPres(e.changedTouches[0].clientX<window.innerWidth*0.32?-1:1);x0=null;};
+ corpo.onclick=e=>{if(!('ontouchstart' in window))passarPres(e.clientX<window.innerWidth*0.32?-1:1);};}
+function passarPres(dir){if(!pres)return;
+ pres.pos=Math.min(pres.seq.length-1,Math.max(0,pres.pos+dir));desenharPres();}
+function fontePres(d){if(!pres)return;pres.fonte=Math.min(56,Math.max(22,pres.fonte+d));
+ localStorage.setItem('louvor-pres-fonte',pres.fonte);desenharPres();}
+function fecharPres(){pres=null;const el=$('apresentacao');
+ if(el)el.style.display='none';document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(!pres)return;
+ if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();passarPres(1);}
+ else if(e.key==='ArrowLeft')passarPres(-1);
+ else if(e.key==='Escape')fecharPres();});
+
 function salvarTexto(i){localStorage.setItem('louvor-texto-'+i,$('textoMusica').value);alert('Salvo! Abre sem internet.');abrir(i,true);}
 function textoMusica(i){const m=MUSICAS[i];return `${i+1}. ${m.nome}${m.artista?' — '+m.artista:''}${m.tom?' — Tom '+m.tom:''}\n${m.link}`;}
 async function copiar(i){await navigator.clipboard.writeText(textoMusica(i));alert('Copiado!');}
