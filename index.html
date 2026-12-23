@@ -798,7 +798,7 @@ const TUTORIAL=[
  ['vocal','🎤 Vocal e letra','Mesma numeração da cifra. Abra a música, veja o vídeo e a letra.'],
  ['vocal','✍️ Você também pode colocar a letra!','Não é só o líder: qualquer integrante pode colar a letra e salvar — a sua fica só no seu aparelho; a do líder fica para todos. Dá pra compartilhar a letra no chat e quem recebe adiciona ao repertório. Cada bloco separado por uma linha em branco vira um slide, igual ao Holyrics.'],
  ['avisos','📣 Avisos','Avisos do ministério e música nova aparecem aqui e nas notificações.'],
- ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Em “Falando com: Todos” você toca e escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder.'],
+ ['chat','💬 Chat','Converse com todos ou direto com um integrante. Sem escolher ninguém, a mensagem vai para todos. Em “Falando com: Todos” você toca e escolhe uma pessoa: só para ela no privado, ou para todos com ela marcada. Use @ para marcar alguém (o líder marca @todos), compartilhe música e letra, segure a sua mensagem para apagar para todos e segure a de outro para responder. Conversa nova acende só o pontinho vermelho no menu, sem notificação do navegador.'],
  ['conta','👤 Conta','Seus dados do cadastro e sua foto. Em Editar perfil você muda nome, apelido e função — vale na lista de membros, no chat e na escala. Você fica logado.'],
  ['config','⚙️ Configurações','Tema, cores, fonte e notificações ficam aqui — e também o botão para ver este tutorial de novo quando quiser.'],
  ['lider','👑 Líder','Área do líder, com senha: criar escala, escolher músicas e adicionar música nova.']];
@@ -1556,10 +1556,7 @@ async function enviarChat(){const c=$('chatTexto');const texto=(c.value||'').tri
 function idsAvisados(){try{return JSON.parse(localStorage.getItem('louvor-inbox-vistos')||'[]');}catch(e){return[];}}
 function marcarAvisado(id){const l=idsAvisados();l.push(id);
  localStorage.setItem('louvor-inbox-vistos',JSON.stringify(l.slice(-300)));}
-async function notificar(titulo,texto,acao){if(prefs.notificacoes&&'Notification' in window&&Notification.permission==='granted'){
-  try{const reg=await navigator.serviceWorker.ready;await reg.showNotification(titulo,{body:texto});return;}catch(e){}}
- $('balao').innerHTML=`<div id="balaoNova" onclick="fecharBalaoNova();${acao||''}">${esc(titulo)}<small>${esc(texto)}</small></div>`;
- clearTimeout(window._balaoTimer);window._balaoTimer=setTimeout(fecharBalaoNova,7000);}
+/* Chat NAO manda notificacao do navegador/push nem balao: so pontinho vermelho no menu/chat. */
 async function verificarInbox(){if(!sbUser)return;
  const vistos=idsAvisados();let mudou=false;const primeiraVez=vistos.length===0;
  try{const rows=await sbFetch('louvor_avisos?titulo=in.(__chat__,__compartilhar__)&select=*&order=criado_em.desc&limit=60')||[];
@@ -1569,15 +1566,11 @@ async function verificarInbox(){if(!sbUser)return;
    if(primeiraVez||!d||d.deId===meuId()){marcarAvisado(r.id);continue;}
    if(r.titulo==='__compartilhar__'&&d.paraId===meuId()){
     marcarAvisado(r.id);mudou=true;
-    notificar('🎵 '+(d.deNome||'Um integrante')+' encaminhou uma música pra você',
-     'Nº '+((d.musica||0)+1)+' · '+(d.nome||'')+' — toque pra abrir','abrir('+(d.musica||0)+",false,'vocal')");}
+    if(!(chatAberto&&!chatMinimizado)){chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();}}
    else if(r.titulo==='__chat__'&&(d.paraId==='todos'||d.paraId===meuId())){
     marcarAvisado(r.id);mudou=true;
-    const relevante=(d.mencoes||[]).includes(meuId())||d.todos||d.paraId===meuId()||(d.compartilhamento&&d.paraId==='todos');
     if(chatAberto&&!chatMinimizado){await carregarChat();desenharChatMsgs();}
-    else{chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();
-     if(relevante)notificar('💬 '+(d.deNome||'Integrante')+(d.compartilhamento?' compartilhou uma música no chat':d.todos?' marcou todos no chat':' te marcou no chat'),
-      d.texto||'','abrirChat()');}}
+    else{chatNaoLidas++;atualizarPontinhos();if(chatAberto)desenharChatFab();}}
    else marcarAvisado(r.id);
   }}catch(e){}
  if(await carregarAvisosDB()&&atual===null&&['inicio','avisos'].includes(aba))render();
